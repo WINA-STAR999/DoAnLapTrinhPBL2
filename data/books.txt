@@ -1,5 +1,12 @@
-BK001|Cau Truc Du Lieu va Giai Thuat|Le Minh Hoang|Giao Trinh|2022|15|12|A1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|18
-BK002|Lap Trinh Huong Doi Tuong C++|Pham Van At|Giao Trinh|2021|10|0|A1-T3|data/images/covers/default_cover.png|data/images/spines/default_spine.png|25
-BK003|Design Patterns Elements of Reusable OO Software|Erich Gamma|Cong Nghe Phan Mem|2019|5|5|B2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|9
-BK004|Clean Architecture|Robert C. Martin|Cong Nghe Phan Mem|2020|8|7|B1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|14
-BK005|Giai Thuat va Lap Trinh|Le Minh Hoang|Tham Khao|2023|12|12|C3-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|12
+BK001|Cau Truc Du Lieu va Giai Thuat|Le Minh Hoang|Giao Trinh|2022|15|12|A1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|42
+BK002|Lap Trinh Huong Doi Tuong C++|Pham Van At|Giao Trinh|2021|10|0|A1-T3|data/images/covers/default_cover.png|data/images/spines/default_spine.png|58
+BK003|Design Patterns Elements of Reusable OO Software|Erich Gamma|Cong Nghe Phan Mem|2019|5|5|B2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|31
+BK004|Clean Architecture|Robert C. Martin|Cong Nghe Phan Mem|2020|8|7|B1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|49
+BK005|Giai Thuat va Lap Trinh|Le Minh Hoang|Tham Khao|2023|12|12|C3-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|36
+BK006|Clean Code Nghe Thuat Viet Ma Sach|Robert C. Martin|Cong Nghe Phan Mem|2021|10|8|B1-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|64
+BK007|Nhap Mon Tri Tue Nhan Tao va Hoc May|Stuart Russell|Tri Tue Nhan Tao|2023|9|6|D2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|45
+BK008|He Dieu Hanh Khai Niem va Thiet Ke|Abraham Silberschatz|Giao Trinh|2020|14|11|A2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|29
+BK009|Mang May Tinh Tu Tren Xuong|James F. Kurose|He Thong Mang|2022|11|9|C1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|38
+BK010|Refactoring Cai Tien Thiet Ke Ma Nguon|Martin Fowler|Cong Nghe Phan Mem|2019|6|0|B2-T3|data/images/covers/default_cover.png|data/images/spines/default_spine.png|33
+BK011|Co So Du Lieu va He Quan Tri SQL|Ramez Elmasri|Giao Trinh|2021|16|14|A3-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|27
+BK012|The Pragmatic Programmer Lap Trinh Thuc Dung|Andrew Hunt|Tham Khao|2024|7|5|C2-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|52
