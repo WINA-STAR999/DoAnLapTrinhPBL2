@@ -12,6 +12,30 @@ using namespace std;
 
 // 1. Validator kiem tra tinh hop le cua du lieu Sach
 class BookValidator {
+private:
+    // Ham phu kiem tra duoi file anh co thuoc cac dinh dang pho bien hay khong
+    static bool isValidImageExtension(const string& path) {
+        size_t dotPos = path.rfind('.');
+        if (dotPos == string::npos || dotPos == path.length() - 1) {
+            return false;
+        }
+
+        // Lay phan mo rong va chuyen sang chu thuong de so sanh
+        string ext = "";
+        for (size_t i = dotPos; i < path.length(); i++) {
+            char c = path[i];
+            if (c >= 'A' && c <= 'Z') {
+                c = c - 'A' + 'a';
+            }
+            ext += c;
+        }
+
+        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".webp") {
+            return true;
+        }
+        return false;
+    }
+
 public:
     static void validate(const Sach& s) {
         // Kiem tra ma sach: bat dau bang "BK" va theo sau la 3 den 5 chu so (tong do dai 5 den 7 ky tu)
@@ -78,6 +102,35 @@ public:
             vt[3] != 'T' ||
             vt[4] < '1' || vt[4] > '9') {
             throw ValidationException("Vi tri sach phai dung dinh dang A1-T2 (VD: A1-T2, B3-T1)!", "BookValidator");
+        }
+
+        // Kiem tra duong dan anh bia
+        string bia = s.getAnhBia();
+        if (bia.empty()) {
+            throw ValidationException("Duong dan anh bia khong duoc de trong!", "BookValidator");
+        }
+        if (bia.find('|') != string::npos) {
+            throw ValidationException("Duong dan anh bia khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isValidImageExtension(bia)) {
+            throw ValidationException("Anh bia phai co duoi anh hop le (.png, .jpg, .jpeg, .bmp, .webp)!", "BookValidator");
+        }
+
+        // Kiem tra duong dan anh gay
+        string gay = s.getAnhGay();
+        if (gay.empty()) {
+            throw ValidationException("Duong dan anh gay khong duoc de trong!", "BookValidator");
+        }
+        if (gay.find('|') != string::npos) {
+            throw ValidationException("Duong dan anh gay khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isValidImageExtension(gay)) {
+            throw ValidationException("Anh gay phai co duoi anh hop le (.png, .jpg, .jpeg, .bmp, .webp)!", "BookValidator");
+        }
+
+        // Kiem tra so luot muon khong duoc am
+        if (s.getSoLuotMuon() < 0) {
+            throw ValidationException("So luot muon sach khong duoc nho hon 0!", "BookValidator");
         }
     }
 };

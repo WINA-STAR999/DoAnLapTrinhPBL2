@@ -241,3 +241,34 @@ bool BookService::canUndo() const {
 int BookService::getUndoCount() const {
     return (int)undoStack.size();
 }
+
+// 11. Lay danh sach Top N cuon sach duoc muon nhieu nhat (mac dinh limit = 10)
+void BookService::getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int limit) const {
+    // Xoa du lieu cu trong danh sach ket qua truoc khi loc
+    resultList.clear();
+    if (limit <= 0) {
+        return;
+    }
+
+    // Buoc 1: Sao chep toan bo sach sang mot danh sach lien ket doi tam
+    // Lam nhu vay de khi sap xep khong lam xao tron thu tu danh sach goc trong kho
+    DoublyLinkedList<Sach> tempList;
+    Node<Sach>* curr = bookRepo->getBookList().getHead();
+    while (curr != nullptr) {
+        tempList.insertTail(curr->data);
+        curr = curr->next;
+    }
+
+    // Buoc 2: Sap xep danh sach tam giam dan theo so luot muon bang Merge Sort O(n log n)
+    SortByBorrowCountStrategy borrowSortStrategy;
+    tempList.mergeSort(borrowSortStrategy);
+
+    // Buoc 3: Duyet tu dau danh sach da sap xep va lay toi da 'limit' cuon sach dau tien
+    Node<Sach>* topNode = tempList.getHead();
+    int daLay = 0;
+    while (topNode != nullptr && daLay < limit) {
+        resultList.insertTail(topNode->data);
+        topNode = topNode->next;
+        daLay++;
+    }
+}

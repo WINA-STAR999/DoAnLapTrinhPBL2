@@ -93,14 +93,14 @@ void BookRepository::loadFromFile() {
         }
         if (line.empty()) continue;
 
-        // Tach cac truong du lieu bang ky tu '|'
-        string truong[8];
+        // Tach cac truong du lieu bang ky tu '|' (toi da 11 truong, ho tro tuong thich nguoc 10 truong va 8 truong)
+        string truong[11];
         int soTruong = 0;
         string tuTam = "";
 
         for (int i = 0; i < (int)line.length(); i++) {
             if (line[i] == '|') {
-                if (soTruong < 8) {
+                if (soTruong < 11) {
                     truong[soTruong++] = tuTam;
                     tuTam = "";
                 }
@@ -108,12 +108,12 @@ void BookRepository::loadFromFile() {
                 tuTam += line[i];
             }
         }
-        if (soTruong < 8) {
+        if (soTruong < 11) {
             truong[soTruong++] = tuTam;
         }
 
-        // Kiem tra du 8 truong theo dung quy dinh
-        if (soTruong == 8) {
+        // Chap nhan ban ghi 11 truong (moi nhat), 10 truong (chua co luot muon) hoac 8 truong (cu nhat)
+        if (soTruong == 11 || soTruong == 10 || soTruong == 8) {
             string ma = truong[0];
             string ten = truong[1];
             string tg = truong[2];
@@ -121,20 +121,32 @@ void BookRepository::loadFromFile() {
             int nam = 0;
             int tongSL = 0;
             int slHienCo = 0;
+            int luotMuon = 0;
 
             try {
                 nam = stoi(truong[4]);
                 tongSL = stoi(truong[5]);
                 slHienCo = stoi(truong[6]);
+                // Neu co truong thu 11 thi doc so luot muon, nguoc lai mac dinh la 0
+                if (soTruong == 11 && !truong[10].empty()) {
+                    luotMuon = stoi(truong[10]);
+                }
             } catch (...) {
                 // Bo qua dong neu co loi chuyen doi so
                 continue;
             }
 
             string vt = truong[7];
+            string bia = "";
+            string gay = "";
+            // Neu co tu 10 truong tro len thi doc duong dan anh bia va anh gay
+            if (soTruong >= 10) {
+                bia = truong[8];
+                gay = truong[9];
+            }
 
-            // Tao doi tuong sach moi
-            Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt);
+            // Tao doi tuong sach moi (neu bia/gay rong thi ham tao tu dong tro ve anh mac dinh)
+            Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
 
             // Chen sach vao cuoi danh sach lien ket doi va lay dia chi Sach* cua node do
             Sach* ptr = bookList.insertTail(s);

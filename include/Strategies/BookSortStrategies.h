@@ -48,6 +48,18 @@ public:
     }
 };
 
+// 5. Chien luoc sap xep sach theo So luot muon (giam dan - sach muon nhieu nhat dung truoc)
+// Neu 2 cuon sach co cung so luot muon thi sap xep phu theo ten sach A-Z de thu tu on dinh
+class SortByBorrowCountStrategy : public ISortStrategy<Sach> {
+public:
+    bool shouldComeBefore(const Sach& a, const Sach& b) const override {
+        if (a.getSoLuotMuon() != b.getSoLuotMuon()) {
+            return a.getSoLuotMuon() > b.getSoLuotMuon();
+        }
+        return a.getTenSach() < b.getTenSach();
+    }
+};
+
 // Factory Method de khoi tao con tro chien luoc sap xep dua theo lua chon menu
 class SortStrategyFactory {
 public:
@@ -61,6 +73,8 @@ public:
                 return new SortByYearStrategy(false); // Giam dan theo nam
             case 4:
                 return new SortByQuantityStrategy();
+            case 5:
+                return new SortByBorrowCountStrategy(); // Giam dan theo so luot muon
             default:
                 return new SortByTitleStrategy();
         }

@@ -68,6 +68,10 @@ public:
 
     // 10. Lay so luong thao tac dang luu trong Undo Stack
     int getUndoCount() const;
+
+    // 11. Lay danh sach Top N cuon sach duoc muon nhieu nhat (mac dinh Top 10)
+    // Khong lam thay doi thu tu danh sach sach goc trong BookRepository
+    void getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int limit = 10) const;
 };
 
 #endif // BOOK_SERVICE_H

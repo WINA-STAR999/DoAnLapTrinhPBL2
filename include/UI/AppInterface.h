@@ -52,6 +52,7 @@ private:
     void handleUpdateBook();
     void handleDeleteBook();
     void handleUndoBookAction();
+    void handleViewTopBorrowedBooks();
 
     // === SCR-A2: QUAN LY DOC GIA & NGUOI DUNG ===
     void showReaderManagementScreen();

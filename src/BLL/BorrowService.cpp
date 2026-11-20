@@ -96,8 +96,9 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
 
     // 4. Xu ly theo so luong sach hien co tren gia
     if (sach->getSoLuongHienCo() > 0) {
-        // Giam 1 quyen sach tren gia va luu file books.txt
+        // Giam 1 quyen sach tren gia, dong thoi tang so luot muon len 1 de thong ke Top 10
         sach->giamSoLuongHienCo();
+        sach->tangSoLuotMuon();
         bookRepo->saveToFile();
 
         // Tinh han tra = ngayMuon + maxBorrowDays

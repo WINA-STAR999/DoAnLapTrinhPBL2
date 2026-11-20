@@ -195,15 +195,16 @@ void AppInterface::showBookManagementScreen() {
         cout << "1. Xem danh sach sach (Duyet tien / Duyet lui voi DoublyLinkedList)\n";
         cout << "2. Tra cuu sach theo Ma Sach (Bang bam HashTable O(1))\n";
         cout << "3. Tim kiem sach theo Tu khoa (Tuyen tinh O(n) ten, tac gia, the loai)\n";
-        cout << "4. Sap xep sach (Merge Sort: Tieu de, Tac gia, Nam XB, So luong)\n";
+        cout << "4. Sap xep sach (Merge Sort: Tieu de, Tac gia, Nam XB, So luong, Luot muon)\n";
         cout << "5. Them sach moi vao kho\n";
         cout << "6. Cap nhat thong tin sach\n";
         cout << "7. Xoa sach khoi kho (Kiem tra rang buoc khong xoa sach dang muon)\n";
         cout << "8. Hoan tac thao tac sach vua thuc hien (Undo Stack: Them, Sua, Xoa)\n";
+        cout << "9. Xem Top 10 sach duoc muon nhieu nhat\n";
         cout << "0. Quay lai Dashboard Quan tri\n";
         cout << string(88, '-') << "\n";
 
-        int choice = readMenuChoice(0, 8);
+        int choice = readMenuChoice(0, 9);
         switch (choice) {
             case 1: handleViewBooks(); break;
             case 2: handleSearchBookById(); break;
@@ -213,6 +214,7 @@ void AppInterface::showBookManagementScreen() {
             case 6: handleUpdateBook(); break;
             case 7: handleDeleteBook(); break;
             case 8: handleUndoBookAction(); break;
+            case 9: handleViewTopBorrowedBooks(); break;
             case 0: quayLai = true; break;
         }
     }
@@ -259,6 +261,9 @@ void AppInterface::handleSearchBookById() {
             printTableBookHeader();
             printBookRow(*s);
             cout << string(106, '-') << "\n";
+            cout << "Anh bia      : " << s->getAnhBia() << "\n";
+            cout << "Anh gay      : " << s->getAnhGay() << "\n";
+            cout << "So luot muon : " << s->getSoLuotMuon() << "\n";
         }
     } catch (const LibraryException& e) {
         cout << "\n" << e.what() << "\n";
@@ -298,9 +303,10 @@ void AppInterface::handleSortBooks() {
     cout << "2. Sap xep theo Tac gia (A - Z)\n";
     cout << "3. Sap xep theo Nam xuat ban (Giam dan - Sach moi nhat len truoc)\n";
     cout << "4. Sap xep theo So luong hien co (Giam dan)\n";
+    cout << "5. Sap xep theo So luot muon (Giam dan - Pho bien nhat len truoc)\n";
     cout << "0. Quay lai\n";
 
-    int choice = readMenuChoice(0, 4);
+    int choice = readMenuChoice(0, 5);
     if (choice == 0) return;
 
     try {
@@ -330,10 +336,14 @@ void AppInterface::handleAddBook() {
         int tongSL = stoi(readInput(">> Nhap Tong so luong: "));
         int slHienCo = stoi(readInput(">> Nhap So luong hien co tren gia: "));
         string vt = readInput(">> Nhap Vi tri ke sach (Dung dinh dang [A-Z][1-9]-T[1-9], VD: A1-T2): ");
+        string bia = readInput(">> Nhap duong dan Anh bia (de trong de dung anh mac dinh): ");
+        string gay = readInput(">> Nhap duong dan Anh gay (de trong de dung anh mac dinh): ");
 
-        Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt);
+        Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay);
         bookService->addBook(s);
         cout << "\n[OK] Them sach moi thanh cong!\n";
+        cout << "     Anh bia: " << s.getAnhBia() << "\n";
+        cout << "     Anh gay: " << s.getAnhGay() << "\n";
     } catch (const LibraryException& e) {
         cout << "\n" << e.what() << "\n";
     } catch (const exception& e) {
@@ -357,6 +367,8 @@ void AppInterface::handleUpdateBook() {
     printTableBookHeader();
     printBookRow(*s);
     cout << string(106, '-') << "\n";
+    cout << "Anh bia hien tai: " << s->getAnhBia() << "\n";
+    cout << "Anh gay hien tai: " << s->getAnhGay() << "\n";
 
     try {
         cout << "\nNhap thong tin moi (de trong de giu nguyen thong tin cu):\n";
@@ -381,7 +393,14 @@ void AppInterface::handleUpdateBook() {
         string vt = readInput(">> Vi tri ke sach moi (VD: A1-T2): ");
         if (vt.empty()) vt = s->getViTri();
 
-        Sach sUpdate(ma, ten, tg, tl, nam, tongSL, slHienCo, vt);
+        string bia = readInput(">> Duong dan Anh bia moi (de trong de giu nguyen): ");
+        if (bia.empty()) bia = s->getAnhBia();
+
+        string gay = readInput(">> Duong dan Anh gay moi (de trong de giu nguyen): ");
+        if (gay.empty()) gay = s->getAnhGay();
+
+        // Giu nguyen so luot muon tich luy cua sach khi cap nhat thong tin
+        Sach sUpdate(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, s->getSoLuotMuon());
         bookService->updateBook(sUpdate);
         cout << "\n[OK] Cap nhat thong tin sach thanh cong!\n";
     } catch (const LibraryException& e) {
@@ -424,6 +443,58 @@ void AppInterface::handleUndoBookAction() {
         }
     } else {
         cout << "\n[!] Da huy bo thao tac Undo.\n";
+    }
+    pauseScreen();
+}
+
+// Hien thi bang xep hang Top 10 cuon sach duoc muon nhieu nhat
+void AppInterface::handleViewTopBorrowedBooks() {
+    printBanner("TOP 10 SACH DUOC MUON NHIEU NHAT");
+    try {
+        // Goi BookService lay danh sach toi da 10 cuon sach co so luot muon cao nhat
+        DoublyLinkedList<Sach> topList;
+        bookService->getTopBorrowedBooks(topList, 10);
+
+        if (topList.isEmpty()) {
+            cout << "[!] Kho sach hien dang trong!\n";
+        } else {
+            cout << string(108, '-') << "\n";
+            cout << "| " << left << setw(4) << "Top"
+                 << " | " << left << setw(8) << "Ma Sach"
+                 << " | " << left << setw(34) << "Ten Sach"
+                 << " | " << left << setw(18) << "Tac Gia"
+                 << " | " << right << setw(9) << "Luot Muon"
+                 << " | " << right << setw(8) << "Con/Tong"
+                 << " | " << left << setw(7) << "Vi Tri" << " |\n";
+            cout << string(108, '-') << "\n";
+
+            // Duyet danh sach Top 10 va in tung hang theo thu tu giam dan luot muon
+            Node<Sach>* curr = topList.getHead();
+            int hang = 1;
+            while (curr != nullptr) {
+                string ten = curr->data.getTenSach();
+                if (ten.length() > 32) ten = ten.substr(0, 29) + "...";
+
+                string tg = curr->data.getTacGia();
+                if (tg.length() > 16) tg = tg.substr(0, 13) + "...";
+
+                string tonKho = to_string(curr->data.getSoLuongHienCo()) + "/" + to_string(curr->data.getTongSoLuong());
+
+                cout << "| " << left << setw(4) << ("#" + to_string(hang))
+                     << " | " << left << setw(8) << curr->data.getMaSach()
+                     << " | " << left << setw(34) << ten
+                     << " | " << left << setw(18) << tg
+                     << " | " << right << setw(9) << curr->data.getSoLuotMuon()
+                     << " | " << right << setw(8) << tonKho
+                     << " | " << left << setw(7) << curr->data.getViTri() << " |\n";
+
+                curr = curr->next;
+                hang++;
+            }
+            cout << string(108, '-') << "\n";
+        }
+    } catch (const LibraryException& e) {
+        cout << "\n" << e.what() << "\n";
     }
     pauseScreen();
 }
@@ -977,18 +1048,20 @@ void AppInterface::showReaderBookSearchScreen() {
         cout << "1. Xem toan bo danh sach sach trong thu vien\n";
         cout << "2. Tra cuu sach theo Ma (O(1))\n";
         cout << "3. Tim kiem sach theo Tu khoa (O(n))\n";
-        cout << "4. Sap xep sach theo Tieu de / Tac gia / Nam XB\n";
+        cout << "4. Sap xep sach theo Tieu de / Tac gia / Nam XB / So luong / Luot muon\n";
         cout << "5. Dang ky vao Hang doi cho muon sach (khi sach da het tren gia)\n";
+        cout << "6. Xem Top 10 sach duoc muon nhieu nhat\n";
         cout << "0. Quay lai Portal Ban doc\n";
         cout << string(88, '-') << "\n";
 
-        int choice = readMenuChoice(0, 5);
+        int choice = readMenuChoice(0, 6);
         switch (choice) {
             case 1: handleViewBooks(); break;
             case 2: handleSearchBookById(); break;
             case 3: handleSearchBookByKeyword(); break;
             case 4: handleSortBooks(); break;
             case 5: handleReaderRegisterWaitlist(); break;
+            case 6: handleViewTopBorrowedBooks(); break;
             case 0: quayLai = true; break;
         }
     }
