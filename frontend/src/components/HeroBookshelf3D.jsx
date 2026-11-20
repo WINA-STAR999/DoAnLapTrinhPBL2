@@ -23,7 +23,6 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
   const sectionRef = useRef(null);
   const shelfRef = useRef(null);
   const stageRef = useRef(null);
-  const probeRef = useRef(null);
   const playRingRef = useRef(null);
 
   const capTitleRef = useRef(null);
@@ -34,7 +33,7 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
 
   // Luu trang thai vat ly 3D trong ref de chay requestAnimationFrame 60fps muot ma
   const physRef = useRef({
-    s: 14, // Bat dau o ban sao giua
+    s: 14,
     T: 14,
     hover: -1,
     active: 0,
@@ -47,12 +46,12 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
     pointerDown: false,
     dragStartX: 0,
     dragStartT: 0,
-    W: 1280,
-    SH: 520,
-    H: 300,
-    ws: 50,
-    d: 158,
-    gap: 9,
+    W: 1440,
+    SH: 420,
+    H: 340,
+    ws: 57,
+    d: 179,
+    gap: 10,
     tapes: [],
   });
 
@@ -102,11 +101,11 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
     const N = topBooks.length;
     if (N === 0) return;
 
+    const sectionEl = sectionRef.current;
     const stageEl = stageRef.current;
     const shelfEl = shelfRef.current;
-    const probeEl = probeRef.current;
     const playRingEl = playRingRef.current;
-    if (!stageEl || !shelfEl || !probeEl) return;
+    if (!sectionEl || !stageEl || !shelfEl) return;
 
     const totalVirtual = N * 3;
     const startIdx = Math.min(4, Math.floor(N / 2));
@@ -183,20 +182,22 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
       }
     }
 
-    // Do kich thuoc ke 3D
+    // Do kich thuoc ke 3D theo dung ty le 10 quyen trai + 1 bia giua + 10 quyen phai
+    // Tong chieu ngang cua 10 trai + 1 giua + 10 phai xap xi 4.55 * H
     const measure = () => {
       const rect = shelfEl.getBoundingClientRect();
       st.W = rect.width || window.innerWidth;
-      st.SH = rect.height || 420;
-      st.H =
-        probeEl.getBoundingClientRect().height ||
-        Math.min(st.SH * 0.72, st.W * 0.26);
+      const computedH = Math.max(280, Math.min(420, st.W / 4.55));
+      st.H = computedH;
       st.ws = (st.H * 142) / 840;
       st.d = (st.H * 474) / 900;
       st.gap = st.H * 0.03;
+
+      sectionEl.style.setProperty('--H', `${st.H}px`);
+      stageEl.style.setProperty('--H', `${st.H}px`);
       stageEl.style.setProperty('--ws', `${st.ws}px`);
       stageEl.style.setProperty('--d', `${st.d}px`);
-      stageEl.style.setProperty('--H', `${st.H}px`);
+
       if (playRingEl) {
         playRingEl.style.left = `calc(50% - ${0.5 * st.d + 6}px)`;
         playRingEl.style.top = `calc(50% + ${0.34 * st.H}px)`;
@@ -205,6 +206,36 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
 
     measure();
     window.addEventListener('resize', measure);
+
+    // Ho tro cuon ngang 2 ngon tren Touchpad laptop (wheel deltaX) + Shift+Scroll
+    let wheelSnapTimer = null;
+    const handleWheel = (e) => {
+      const isHorizontal =
+        Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey;
+      if (!isHorizontal) return;
+
+      e.preventDefault();
+      const delta = Math.abs(e.deltaX) > 0 ? e.deltaX : e.deltaY;
+      st.T += (delta / Math.max(24, st.ws + st.gap)) * 0.65;
+
+      clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = setTimeout(() => {
+        st.T = Math.round(st.T);
+      }, 150);
+    };
+    shelfEl.addEventListener('wheel', handleWheel, { passive: false });
+
+    // Ho tro phim mui ten trai / phai khi khong dang go trong o input
+    const handleKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') {
+        st.T = Math.round(st.T) - 1;
+      } else if (e.key === 'ArrowRight') {
+        st.T = Math.round(st.T) + 1;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
 
     // Vong lap vat ly requestAnimationFrame
     let rafId = null;
@@ -281,8 +312,8 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
       st.tiltY += (targetTiltY - st.tiltY) * tiltAlpha;
       st.tiltX += (targetTiltX - st.tiltX) * tiltAlpha;
 
-      // 5. Cap nhat ma tran 3D cho tung cuon sach
-      const cullLimit = st.W / 2 + 1.5 * st.d;
+      // 5. Cap nhat ma tran 3D cho tung cuon sach (gioi han hien thi gon trong 10 quyen moi ben)
+      const cullLimit = st.W / 2 + st.d;
       const liftAlpha = 1 - Math.exp(-12 * dt);
 
       for (let idx = 0; idx < st.tapes.length; idx++) {
@@ -291,7 +322,7 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
         const absR = Math.abs(r);
         const x = F(r);
 
-        if (Math.abs(x) > cullLimit) {
+        if (absR > 10.6 || Math.abs(x) > cullLimit) {
           t.el.style.visibility = 'hidden';
           continue;
         }
@@ -329,7 +360,10 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      clearTimeout(wheelSnapTimer);
       window.removeEventListener('resize', measure);
+      shelfEl.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [topBooks]);
 
@@ -400,9 +434,6 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
       onPointerCancel={handlePointerUp}
       onPointerLeave={handlePointerUp}
     >
-      {/* Probe an do chieu cao --H */}
-      <div ref={probeRef} className="lv-probe" />
-
       {/* Hieu ung anh sang thu vien & nen */}
       <div className="hero-ambient-backdrop" />
       <div className="hero-shelf-surface" />
@@ -417,7 +448,7 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
         <h1 className="hero-title">Khám Phá Những Tác Phẩm Nổi Bật Nhất</h1>
       </div>
 
-      {/* San khau 3D Bookshelf (Goc tu leon-vasari-vhs.html) */}
+      {/* San khau 3D Bookshelf (Chuan 10 quyen trai + 1 bia giua + 10 quyen phai) */}
       <div
         ref={shelfRef}
         className="lv-shelf"

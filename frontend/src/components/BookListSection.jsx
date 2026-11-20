@@ -6,12 +6,12 @@ import {
 } from '../utils/bookArtGenerator.js';
 
 const SORT_STRATEGIES = [
-  { value: 0, label: 'Mặc định (Thứ tự Kho)' },
-  { value: 1, label: 'Tên sách A → Z (MergeSort)' },
-  { value: 2, label: 'Tác giả A → Z (MergeSort)' },
-  { value: 3, label: 'Năm xuất bản Mới nhất (MergeSort)' },
-  { value: 4, label: 'Tồn kho Nhiều nhất (MergeSort)' },
-  { value: 5, label: 'Lượt mượn Cao nhất (MergeSort)' },
+  { value: 0, label: 'Mặc định (Thứ tự kho)' },
+  { value: 1, label: 'Tên sách (A → Z)' },
+  { value: 2, label: 'Tác giả (A → Z)' },
+  { value: 3, label: 'Năm xuất bản (Mới nhất)' },
+  { value: 4, label: 'Tồn kho (Nhiều nhất)' },
+  { value: 5, label: 'Lượt mượn (Cao nhất)' },
 ];
 
 export default function BookListSection({
@@ -22,13 +22,13 @@ export default function BookListSection({
   sortChoice = 0,
   onSortChange,
   searchQuery = '',
-  searchMode = 'ALL',
+  searchScope = 'title',
   waitQueue = [],
   onSelectBook,
 }) {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
 
-  // Loc theo the loai tren danh sach sach da qua tim kiem & MergeSort tu C++
+  // Loc theo the loai tren danh sach sach
   const visibleBooks =
     selectedCategory === 'ALL'
       ? books
@@ -40,9 +40,16 @@ export default function BookListSection({
   const getWaitCount = (maSach) =>
     waitQueue.filter((q) => q.maSach === maSach).length;
 
-  const currentSortLabel =
-    SORT_STRATEGIES.find((s) => s.value === Number(sortChoice))?.label ||
-    'Sắp xếp (MergeSort)';
+  const activeSort =
+    SORT_STRATEGIES.find((s) => s.value === Number(sortChoice)) ||
+    SORT_STRATEGIES[0];
+
+  const scopeLabel =
+    searchScope === 'id'
+      ? 'Mã sách'
+      : searchScope === 'author'
+      ? 'Tác giả'
+      : 'Tên sách';
 
   return (
     <section
@@ -56,22 +63,17 @@ export default function BookListSection({
           <div className="booklist-title-group">
             <h2 className="booklist-title">Khám Phá Kho Sách Thư Viện</h2>
             <p className="booklist-subtitle">
-              Hiển thị <strong>{visibleBooks.length}</strong> đầu sách từ{' '}
-              <code>DoublyLinkedList&lt;Sach&gt;</code>
+              Hiển thị <strong>{visibleBooks.length}</strong> đầu sách trong kho thư viện
               {searchQuery && (
                 <span className="search-status-inline">
                   {' '}
-                  · Từ khóa: <em>"{searchQuery}"</em> (
-                  {searchMode === 'HASH_O1'
-                    ? 'Tra cứu HashTable O(1)'
-                    : 'Duyệt tuyến tính O(n)'}
-                  )
+                  · Tìm theo <b>{scopeLabel}</b>: <em>"{searchQuery}"</em>
                 </span>
               )}
             </p>
           </div>
 
-          {/* Cum pill loc The loai + Dropdown MergeSort (Ben phai) */}
+          {/* Cum pill loc The loai + Vach ngan + Cum Sap xep noi bat */}
           <div className="booklist-controls">
             <div className="category-pills" role="tablist" aria-label="Lọc theo thể loại">
               <button
@@ -93,24 +95,46 @@ export default function BookListSection({
               ))}
             </div>
 
-            {/* Bo chon Sap xep MergeSort + ISortStrategy */}
+            <span className="controls-divider" aria-hidden="true" />
+
+            {/* Cum Sap xep tach rieng va noi bat hon */}
             <div
               className="sort-dropdown-wrap"
               onMouseLeave={() => setSortDropdownOpen(false)}
             >
               <button
                 type="button"
-                className={`cat-pill sort-trigger-pill ${sortChoice > 0 ? 'sort-active' : ''}`}
+                className={`sort-featured-btn ${sortChoice > 0 ? 'has-sort' : ''}`}
                 onClick={() => setSortDropdownOpen((v) => !v)}
               >
-                <span>{sortChoice > 0 ? currentSortLabel : 'Sắp xếp ∨'}</span>
+                <svg
+                  className="sort-btn-icon"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6.5 4v12M6.5 16l-3-3M6.5 16l3-3M13.5 16V4M13.5 4l-3 3M13.5 4l3 3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span className="sort-btn-prefix">Sắp xếp:</span>
+                <span className="sort-btn-value">{activeSort.label}</span>
+                <svg viewBox="0 0 12 12" className="caret-icon">
+                  <path
+                    d="M2.5 4.5 6 8l3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
+                </svg>
               </button>
 
               {sortDropdownOpen && (
                 <div className="sort-dropdown-menu">
-                  <div className="sort-menu-caption">
-                    THUẬT TOÁN IN-PLACE MERGE SORT O(n log n)
-                  </div>
                   {SORT_STRATEGIES.map((st) => (
                     <button
                       key={st.value}
@@ -122,9 +146,6 @@ export default function BookListSection({
                       }}
                     >
                       <span>{st.label}</span>
-                      {st.value > 0 && (
-                        <span className="dropdown-badge">Case {st.value}</span>
-                      )}
                     </button>
                   ))}
                 </div>
@@ -133,7 +154,7 @@ export default function BookListSection({
           </div>
         </div>
 
-        {/* Luoi danh sach sach (5 cot tren Desktop, the ngang 2 cot nhu anh tham chieu) */}
+        {/* Luoi danh sach sach (5 cot tren Desktop) */}
         {visibleBooks.length === 0 ? (
           <div className="empty-books-state">
             <p>Không tìm thấy đầu sách nào khớp với điều kiện tra cứu hiện tại.</p>
@@ -173,14 +194,14 @@ export default function BookListSection({
 
                   {/* Cot phai: Thong tin Sach (3 hang) */}
                   <div className="book-card-info">
-                    {/* Hang tren: Ten sach (Trai) + Nhan ma sach BKxxx (Phai - thay cho Bookmark) */}
+                    {/* Hang tren: Ten sach (Trai) + Nhan ma sach BKxxx (Phai) */}
                     <div className="book-card-top-row">
                       <h3 className="book-card-title" title={getDisplayTitle(book)}>
                         {getDisplayTitle(book)}
                       </h3>
                       <span
                         className="book-code-badge"
-                        title={`Mã định danh sách: ${book.maSach} (Tra cứu O(1) HashTable)`}
+                        title={`Mã sách: ${book.maSach}`}
                       >
                         {book.maSach}
                       </span>
@@ -196,7 +217,7 @@ export default function BookListSection({
                       </p>
                     </div>
 
-                    {/* Hang duoi: Luot muon + Trang thai ton kho / Hang doi FIFO */}
+                    {/* Hang duoi: Luot muon + Trang thai ton kho / Hang doi */}
                     <div className="book-card-bottom-row">
                       <div className="book-borrows-stat" title="Tổng số lượt độc giả đã mượn">
                         <svg

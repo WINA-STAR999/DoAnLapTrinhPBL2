@@ -1,14 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 
-export default function FooterSection({ config, onQuickLookup }) {
-  const [lookupCode, setLookupCode] = useState('');
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!lookupCode.trim()) return;
-    onQuickLookup(lookupCode.trim().toUpperCase());
-  };
-
+export default function FooterSection({ config, onScrollTop }) {
   return (
     <footer className="section-footer" role="contentinfo">
       <div className="container-main footer-inner">
@@ -26,59 +18,40 @@ export default function FooterSection({ config, onQuickLookup }) {
           </div>
           <div className="brand-text">
             <span className="brand-title">Aurelia</span>
-            <span className="brand-sub">LIBRARY · PBL 2</span>
+            <span className="brand-sub">LIBRARY</span>
           </div>
         </div>
 
-        {/* Cum 2 (Giua - Trai): Quy dinh Muon / Tra tu ConfigManager (data/config.ini) */}
+        {/* Cum 2 (Giua): Quy dinh Muon/Tra + Gio phuc vu */}
         <div className="footer-policy">
           <div className="policy-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="m3 7 9 6 9-6" />
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
           <div className="policy-text">
-            <strong>Quy định Mượn/Trả & Tra cứu nhanh</strong>
+            <strong>Quy định Mượn/Trả &amp; Giờ phục vụ Thư viện</strong>
             <span>
-              Hạn mượn tối đa <b>{config?.maxBorrowDays || 14} ngày</b> · Phạt trễ hạn{' '}
-              <b>{(config?.finePerDay || 5000).toLocaleString('vi-VN')}đ/ngày</b> · HashTable{' '}
-              <b>M={config?.hashTableSize || 101}</b>
+              Thời hạn mượn tối đa <b>{config?.maxBorrowDays || 14} ngày</b> · Phí quá hạn{' '}
+              <b>{(config?.finePerDay || 5000).toLocaleString('vi-VN')}đ/ngày</b> · Ca Sáng{' '}
+              <b>07:30–11:30</b> · Ca Chiều <b>13:30–17:30</b>
             </span>
           </div>
         </div>
 
-        {/* Cum 3 (Giua - Phai): O tra cuu nhanh Ma sach (BKxxx) / Ma giao dich (GDxxx) */}
-        <form className="footer-lookup-form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            className="footer-lookup-input"
-            placeholder="Nhập mã sách (BK001) hoặc mã phiếu (GD002)..."
-            value={lookupCode}
-            onChange={(e) => setLookupCode(e.target.value)}
-          />
-          <button type="submit" className="footer-lookup-btn">
-            Tra cứu
-          </button>
-        </form>
-
-        {/* Cum 4 (Phai): Thong tin Do an PBL 2 & CTDL */}
+        {/* Cum 3 (Phai): Thong tin ban quyen & Nut len dau trang */}
         <div className="footer-meta">
-          <span className="footer-meta-label">C++17 Core</span>
-          <div className="footer-tech-badges">
-            <span className="tech-circle" title="DoublyLinkedList + In-place MergeSort">
-              DLL
-            </span>
-            <span className="tech-circle" title="HashTable Separate Chaining O(1)">
-              HT
-            </span>
-            <span className="tech-circle" title="FIFO Waitlist Queue">
-              Q
-            </span>
-            <span className="tech-circle" title="LIFO Undo & History Stack">
-              ST
-            </span>
-          </div>
+          <span className="footer-copyright">
+            © 2026 Aurelia Library · Hệ thống Quản lý Thư viện
+          </span>
+          <button
+            type="button"
+            className="footer-top-btn"
+            onClick={onScrollTop}
+          >
+            Lên đầu trang ↑
+          </button>
         </div>
       </div>
     </footer>

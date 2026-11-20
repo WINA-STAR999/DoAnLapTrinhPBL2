@@ -1,6 +1,24 @@
 import React, { useState } from 'react';
 import { getDisplayGenre } from '../utils/bookArtGenerator.js';
 
+const SEARCH_SCOPES = [
+  {
+    value: 'title',
+    label: 'Tên sách',
+    placeholder: 'Nhập tên sách cần tìm...',
+  },
+  {
+    value: 'author',
+    label: 'Tác giả',
+    placeholder: 'Nhập tên tác giả...',
+  },
+  {
+    value: 'id',
+    label: 'Mã sách',
+    placeholder: 'Nhập mã sách (VD: BK001)...',
+  },
+];
+
 export default function HeaderSection({
   theme,
   onToggleTheme,
@@ -9,7 +27,9 @@ export default function HeaderSection({
   onLogout,
   searchQuery,
   onSearchChange,
-  searchMode,
+  searchScope,
+  onSearchScopeChange,
+  onSearchSubmit,
   categories = [],
   selectedCategory,
   onSelectCategory,
@@ -19,10 +39,18 @@ export default function HeaderSection({
 }) {
   const [catOpen, setCatOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [scopeOpen, setScopeOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const isLight = theme === 'light';
+  const activeScope =
+    SEARCH_SCOPES.find((s) => s.value === searchScope) || SEARCH_SCOPES[0];
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (onSearchSubmit) onSearchSubmit();
+  };
 
   return (
     <header className="section-header" role="banner">
@@ -50,7 +78,7 @@ export default function HeaderSection({
           </div>
           <div className="brand-text">
             <span className="brand-title">Aurelia</span>
-            <span className="brand-sub">LIBRARY · PBL 2</span>
+            <span className="brand-sub">LIBRARY</span>
           </div>
         </a>
 
@@ -104,7 +132,6 @@ export default function HeaderSection({
                   }}
                 >
                   <span>Tất cả thể loại</span>
-                  <span className="dropdown-badge">All</span>
                 </button>
                 {categories.map((cat) => (
                   <button
@@ -118,7 +145,6 @@ export default function HeaderSection({
                     }}
                   >
                     <span>{getDisplayGenre(cat)}</span>
-                    <span className="dropdown-badge">{cat}</span>
                   </button>
                 ))}
               </div>
@@ -130,7 +156,7 @@ export default function HeaderSection({
             <button
               type="button"
               className="nav-link nav-role-pill"
-              onClick={() => onOpenStage2Info('SCR-R2: Sách của tôi & Hồ sơ cá nhân')}
+              onClick={() => onOpenStage2Info('Sách của tôi & Hồ sơ cá nhân')}
             >
               Sách của tôi
             </button>
@@ -160,44 +186,40 @@ export default function HeaderSection({
                     className="dropdown-item"
                     onClick={() => {
                       setAdminOpen(false);
-                      onOpenStage2Info('SCR-A1: Quản lý Kho sách & Undo Stack');
+                      onOpenStage2Info('Quản lý Kho sách');
                     }}
                   >
-                    <span>Kho sách & Undo Stack</span>
-                    <span className="dropdown-badge">SCR-A1</span>
+                    <span>Quản lý Kho sách</span>
                   </button>
                   <button
                     type="button"
                     className="dropdown-item"
                     onClick={() => {
                       setAdminOpen(false);
-                      onOpenStage2Info('SCR-A2: Quản lý Độc giả & Tiền phạt');
+                      onOpenStage2Info('Quản lý Độc giả & Tiền phạt');
                     }}
                   >
-                    <span>Độc giả & Tiền phạt</span>
-                    <span className="dropdown-badge">SCR-A2</span>
+                    <span>Quản lý Độc giả &amp; Tiền phạt</span>
                   </button>
                   <button
                     type="button"
                     className="dropdown-item"
                     onClick={() => {
                       setAdminOpen(false);
-                      onOpenStage2Info('SCR-A3: Mượn/Trả & Hàng đợi Queue');
+                      onOpenStage2Info('Quản lý Mượn/Trả & Hàng đợi');
                     }}
                   >
-                    <span>Mượn/Trả & Hàng đợi FIFO</span>
-                    <span className="dropdown-badge">SCR-A3</span>
+                    <span>Quản lý Mượn/Trả &amp; Hàng đợi</span>
                   </button>
                   <button
                     type="button"
                     className="dropdown-item"
                     onClick={() => {
                       setAdminOpen(false);
-                      onOpenStage2Info('SCR-A4: Hệ thống, History Stack & Config');
+                      onOpenStage2Info('Nhật ký & Cấu hình Hệ thống');
                     }}
                   >
-                    <span>Hệ thống, Log & Cấu hình</span>
-                    <span className="dropdown-badge">SCR-A4</span>
+                    <span>Nhật ký &amp; Cấu hình Hệ thống</span>
                   </button>
                 </div>
               )}
@@ -205,54 +227,79 @@ export default function HeaderSection({
           )}
         </nav>
 
-        {/* 3. Thanh tim kiem toan cuc O(1) HashTable / O(n) Linear (Giua - Phai) */}
-        <div className="header-search-wrap">
-          <svg className="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <circle cx="9" cy="9" r="6" />
-            <path d="m13.5 13.5 4 4" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            className="header-search-input"
-            placeholder="Tìm mã BK001 (O(1) Hash) hoặc tên sách, tác giả..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-          {searchQuery && (
-            <span
-              className="search-algo-tag"
-              title={
-                searchMode === 'HASH_O1'
-                  ? 'Tra cứu trực tiếp O(1) qua HashTable C++'
-                  : 'Tìm kiếm tuyến tính O(n) trên DoublyLinkedList C++'
-              }
-            >
-              {searchMode === 'HASH_O1' ? 'Hash O(1)' : 'List O(n)'}
-            </span>
-          )}
-          {searchQuery && (
+        {/* 3. Cum Tim kiem + Dropdown chon loai (Ten sach / Tac gia / Ma sach) ben phai */}
+        <div className="header-search-group">
+          <form className="header-search-wrap" onSubmit={handleFormSubmit}>
+            <svg className="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <circle cx="9" cy="9" r="6" />
+              <path d="m13.5 13.5 4 4" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              className="header-search-input"
+              placeholder={activeScope.placeholder}
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                aria-label="Xóa từ khóa"
+                onClick={() => onSearchChange('')}
+              >
+                ×
+              </button>
+            )}
+          </form>
+
+          {/* Muc tha xuong phia ngoai ben phai o tim kiem: Ten sach / Tac gia / Ma sach */}
+          <div
+            className="search-scope-wrap"
+            onMouseLeave={() => setScopeOpen(false)}
+          >
             <button
               type="button"
-              className="search-clear-btn"
-              aria-label="Xóa từ khóa"
-              onClick={() => onSearchChange('')}
+              className="search-scope-btn"
+              onClick={() => setScopeOpen((v) => !v)}
+              title="Chọn tiêu chí tìm kiếm"
             >
-              ×
+              <span>{activeScope.label}</span>
+              <svg viewBox="0 0 12 12" className="caret-icon">
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              </svg>
             </button>
-          )}
+
+            {scopeOpen && (
+              <div className="nav-dropdown-menu scope-dropdown-menu">
+                {SEARCH_SCOPES.map((sc) => (
+                  <button
+                    key={sc.value}
+                    type="button"
+                    className={`dropdown-item ${searchScope === sc.value ? 'active' : ''}`}
+                    onClick={() => {
+                      onSearchScopeChange(sc.value);
+                      setScopeOpen(false);
+                    }}
+                  >
+                    <span>Tìm theo {sc.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 4. Cum tien ich: Bat/Tat den + Chuong thong bao + Tai khoan (Phai) */}
         <div className="header-actions">
-          {/* Nut BAT DEN / TAT DEN (Dual Theme Switcher) */}
           <button
             type="button"
             className={`lamp-toggle-btn ${isLight ? 'lamp-on' : 'lamp-off'}`}
             onClick={onToggleTheme}
             title={
               isLight
-                ? 'Tắt đèn — Chuyển về Chế độ Tối (Gold / Obsidian)'
-                : 'Bật đèn — Chuyển sang Chế độ Sáng (Leon Vasari Paper / Cobalt)'
+                ? 'Tắt đèn — Chuyển về giao diện Tối'
+                : 'Bật đèn — Chuyển sang giao diện Sáng'
             }
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -265,13 +312,11 @@ export default function HeaderSection({
                   />
                 </>
               ) : (
-                <>
-                  <path
-                    d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.65c.55.46.8 1.15.8 1.85h6c0-.7.25-1.39.8-1.85A6 6 0 0 0 12 3Z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </>
+                <path
+                  d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.65c.55.46.8 1.15.8 1.85h6c0-.7.25-1.39.8-1.85A6 6 0 0 0 12 3Z"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               )}
             </svg>
             <span className="lamp-label">{isLight ? 'Đang bật đèn' : 'Bật đèn'}</span>
@@ -305,7 +350,7 @@ export default function HeaderSection({
             {notifOpen && (
               <div className="header-popover notif-popover">
                 <div className="popover-header">
-                  <span>Thông báo Nghiệp vụ</span>
+                  <span>Thông báo Thư viện</span>
                   <span className="popover-count">{notifications.length} mục</span>
                 </div>
                 <div className="notif-list">
@@ -322,7 +367,7 @@ export default function HeaderSection({
 
           <span className="header-divider" />
 
-          {/* Icon Tai khoan / Dang nhap SCR-00 */}
+          {/* Icon Tai khoan / Dang nhap */}
           <div className="header-popover-wrap">
             {currentUser ? (
               <>
@@ -357,15 +402,15 @@ export default function HeaderSection({
                           setUserMenuOpen(false);
                           onOpenStage2Info(
                             currentUser.vaiTro === 'ADMIN'
-                              ? 'SCR-A0: Bảng điều khiển Thủ thư'
-                              : 'SCR-R2: Sách của tôi & Hồ sơ cá nhân'
+                              ? 'Bảng điều khiển Quản trị'
+                              : 'Sách đang mượn & Hồ sơ cá nhân'
                           );
                         }}
                       >
                         <span>
                           {currentUser.vaiTro === 'ADMIN'
-                            ? 'Mở Bảng điều khiển Quản trị'
-                            : 'Sách đang mượn & Hồ sơ (SCR-R2)'}
+                            ? 'Bảng điều khiển Quản trị'
+                            : 'Sách đang mượn & Hồ sơ'}
                         </span>
                       </button>
                       <button
@@ -397,7 +442,7 @@ export default function HeaderSection({
                 type="button"
                 className="login-trigger-btn"
                 onClick={onOpenLogin}
-                title="Đăng nhập Hệ thống (SCR-00)"
+                title="Đăng nhập Hệ thống"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <circle cx="12" cy="8" r="4" />

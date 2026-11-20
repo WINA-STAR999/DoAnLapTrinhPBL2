@@ -88,7 +88,7 @@ export default function BookDetailModal({
           aria-label="Đóng"
           onClick={onClose}
         >
-          CLOSE / ĐÓNG ×
+          Đóng ×
         </button>
 
         <div className="detail-grid">
@@ -115,7 +115,7 @@ export default function BookDetailModal({
             </div>
           </div>
 
-          {/* Cot phai: 11 thuoc tinh cua Sach + Hanh dong nghiep vu */}
+          {/* Cot phai: Thong tin chi tiet sach + Hanh dong nghiep vu */}
           <div className="detail-info-col">
             <div className="detail-badges-row">
               <span className="book-code-badge large">{book.maSach}</span>
@@ -134,26 +134,26 @@ export default function BookDetailModal({
             <h2 className="detail-title">{getDisplayTitle(book)}</h2>
             <p className="detail-subtitle">{getDisplaySubtitle(book)}</p>
 
-            {/* Bang thuoc tinh chi tiet cua thuc the Sach */}
+            {/* Bang thuoc tinh chi tiet */}
             <div className="detail-specs-grid">
               <div className="spec-box">
-                <span className="spec-label">Tác giả (`tacGia`)</span>
+                <span className="spec-label">Tác giả</span>
                 <strong className="spec-value">{book.tacGia}</strong>
               </div>
               <div className="spec-box">
-                <span className="spec-label">Năm xuất bản (`namXB`)</span>
+                <span className="spec-label">Năm xuất bản</span>
                 <strong className="spec-value">{book.namXB}</strong>
               </div>
               <div className="spec-box">
-                <span className="spec-label">Vị trí kệ (`viTri`)</span>
+                <span className="spec-label">Vị trí kệ</span>
                 <strong className="spec-value mono">{book.viTri}</strong>
               </div>
               <div className="spec-box">
-                <span className="spec-label">Lượt mượn (`soLuotMuon`)</span>
+                <span className="spec-label">Tổng lượt mượn</span>
                 <strong className="spec-value">{book.soLuotMuon} lượt</strong>
               </div>
               <div className="spec-box">
-                <span className="spec-label">Tồn kho (`soLuongHienCo/tongSL`)</span>
+                <span className="spec-label">Số lượng hiện có</span>
                 <strong className="spec-value">
                   {book.soLuongHienCo} / {book.tongSoLuong} cuốn
                 </strong>
@@ -166,11 +166,11 @@ export default function BookDetailModal({
               </div>
             </div>
 
-            {/* Hien thi hang doi FIFO waitQueue neu co nguoi dang cho */}
+            {/* Hien thi hang doi cho neu co nguoi dang cho */}
             {bookWaitList.length > 0 && (
               <div className="detail-waitqueue-box">
                 <div className="wq-title">
-                  <span>Hàng đợi FIFO (`std::queue&lt;YeuCauMuon&gt;`)</span>
+                  <span>Danh sách đặt chờ mượn sách</span>
                   <strong>{bookWaitList.length} độc giả đang chờ</strong>
                 </div>
                 <div className="wq-chips">
@@ -183,7 +183,7 @@ export default function BookDetailModal({
               </div>
             )}
 
-            {/* Khu vuc nut hanh dong theo vai tro READER / ADMIN */}
+            {/* Khu vuc nut hanh dong theo vai tro */}
             <div className="detail-actions-bar">
               {!currentUser && (
                 <button
@@ -191,7 +191,7 @@ export default function BookDetailModal({
                   className="primary-gold-btn"
                   onClick={onOpenLogin}
                 >
-                  Đăng nhập để Mượn sách hoặc Đăng ký Hàng đợi FIFO
+                  Đăng nhập để Mượn sách hoặc Đặt chờ
                 </button>
               )}
 
@@ -201,7 +201,7 @@ export default function BookDetailModal({
                     <div className="active-borrow-notice">
                       <div>
                         <strong>
-                          Bạn đang mượn sách này (Phiếu {myActiveTrans.maGD})
+                          Bạn đang mượn sách này (Mã phiếu: {myActiveTrans.maGD})
                         </strong>
                         <span>
                           Ngày mượn: {myActiveTrans.ngayMuon} · Hạn trả:{' '}
@@ -221,10 +221,10 @@ export default function BookDetailModal({
                     <div className="active-borrow-notice queued">
                       <div>
                         <strong>
-                          Bạn đang ở vị trí #{myQueuePos + 1} trong Hàng đợi FIFO
+                          Bạn đang ở vị trí #{myQueuePos + 1} trong danh sách chờ
                         </strong>
                         <span>
-                          Hệ thống sẽ tự động cấp sách ngay khi có độc giả trả sách!
+                          Thư viện sẽ tự động cấp sách ngay khi có độc giả trả sách!
                         </span>
                       </div>
                     </div>
@@ -236,10 +236,10 @@ export default function BookDetailModal({
                       onClick={handleBorrowClick}
                     >
                       {submitting
-                        ? 'Đang gửi tới C++ Backend...'
+                        ? 'Đang xử lý...'
                         : isOut
-                        ? `Hết sách — Đăng ký Hàng đợi FIFO (#${bookWaitList.length + 1})`
-                        : `Mượn sách ngay (${currentUser.maND})`}
+                        ? `Hết sách — Đăng ký chờ mượn (Vị trí #${bookWaitList.length + 1})`
+                        : 'Mượn sách ngay'}
                     </button>
                   )}
                 </>
@@ -255,14 +255,14 @@ export default function BookDetailModal({
                     }
                     title={
                       book.soLuongHienCo < book.tongSoLuong
-                        ? 'Không thể xóa sách đang có độc giả mượn (soLuongHienCo < tongSoLuong)'
-                        : 'Xóa sách khỏi BookRepository'
+                        ? 'Không thể xóa sách đang có độc giả mượn'
+                        : 'Xóa sách khỏi kho thư viện'
                     }
                     onClick={handleDeleteClick}
                   >
                     {book.soLuongHienCo < book.tongSoLuong
-                      ? 'Đang có người mượn (Khóa xóa)'
-                      : 'Xóa sách (SCR-A1)'}
+                      ? 'Đang có độc giả mượn (Không thể xóa)'
+                      : 'Xóa sách khỏi kho'}
                   </button>
                 </div>
               )}

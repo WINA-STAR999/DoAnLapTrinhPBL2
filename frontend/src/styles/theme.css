@@ -14,7 +14,7 @@
   --bg-modal: #191b22;
 
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(226, 183, 106, 0.38);
+  --border-strong: rgba(226, 183, 106, 0.42);
   --code-border: rgba(226, 183, 106, 0.45);
   --code-bg: rgba(226, 183, 106, 0.1);
 
@@ -101,7 +101,7 @@
   --font-sans: 'Be Vietnam Pro', 'Inter Tight', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --H: min(37vh, 270px);
+  --H: 340px;
 }
 
 * {
@@ -160,7 +160,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 /* Brand Cluster */
@@ -214,7 +214,7 @@ input {
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .nav-link {
@@ -223,7 +223,7 @@ input {
   align-items: center;
   gap: 5px;
   height: 36px;
-  padding: 0 13px;
+  padding: 0 12px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -294,13 +294,14 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 11px;
+  padding: 9px 12px;
   border: none;
   border-radius: 7px;
   background: transparent;
   color: var(--text-primary);
   font-size: 13px;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
@@ -320,20 +321,27 @@ input {
   color: var(--text-secondary);
 }
 
-/* Search Input Pill */
+/* Cụm Tìm kiếm + Nút thả xuống nằm phía ngoài bên phải */
+.header-search-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  max-width: 390px;
+}
+
 .header-search-wrap {
   position: relative;
   flex: 1;
-  max-width: 370px;
   display: flex;
   align-items: center;
 }
 
 .search-icon {
   position: absolute;
-  left: 14px;
-  width: 16px;
-  height: 16px;
+  left: 13px;
+  width: 15px;
+  height: 15px;
   color: var(--text-muted);
   pointer-events: none;
 }
@@ -341,12 +349,12 @@ input {
 .header-search-input {
   width: 100%;
   height: 38px;
-  padding: 0 88px 0 38px;
+  padding: 0 30px 0 36px;
   border-radius: 9999px;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-input);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12.5px;
   outline: none;
   transition: border-color 0.22s ease, background-color 0.22s ease;
 }
@@ -359,21 +367,9 @@ input {
   border-color: var(--accent);
 }
 
-.search-algo-tag {
-  position: absolute;
-  right: 32px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background-color: var(--accent-soft);
-  color: var(--accent);
-}
-
 .search-clear-btn {
   position: absolute;
-  right: 10px;
+  right: 8px;
   width: 20px;
   height: 20px;
   border: none;
@@ -382,6 +378,38 @@ input {
   color: var(--text-secondary);
   font-size: 16px;
   cursor: pointer;
+}
+
+/* Nút thả xuống bên ngoài bên phải ô tìm kiếm (Tên sách / Tác giả / Mã sách) */
+.search-scope-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.search-scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-card);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.search-scope-btn:hover {
+  background-color: var(--accent-soft);
+}
+
+.scope-dropdown-menu {
+  left: auto;
+  right: 0;
+  min-width: 185px;
 }
 
 /* Header Right Utilities */
@@ -595,19 +623,20 @@ input {
 }
 
 /* ============================================================================
-   SECTION 2 — TOP 10 BOOKS (HERO 3D BOOKSHELF - LEON VASARI ENGINE)
+   SECTION 2 — TOP 10 BOOKS (HERO 3D BOOKSHELF - 10 LEFT + 1 CENTER + 10 RIGHT)
    ============================================================================ */
 
 .section-hero-3d {
   position: relative;
   width: 100%;
-  height: 495px;
+  height: calc(var(--H, 340px) + 235px);
+  min-height: 575px;
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 22px 0 18px;
+  padding: 28px 0 22px;
   user-select: none;
   background: radial-gradient(
       ellipse 65% 55% at 50% 52%,
@@ -641,7 +670,7 @@ input {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 98px;
+  height: 112px;
   background: var(--hero-shelf-plank);
   border-top: 1px solid var(--border-subtle);
   pointer-events: none;
@@ -654,7 +683,7 @@ input {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .hero-eyebrow {
@@ -677,23 +706,13 @@ input {
 
 .hero-title {
   font-family: var(--font-serif);
-  font-size: clamp(25px, 2.7vw, 37px);
+  font-size: clamp(26px, 2.8vw, 38px);
   font-weight: 500;
   color: var(--text-primary);
   letter-spacing: -0.01em;
 }
 
 /* 3D Stage ported directly from leon-vasari-vhs.html */
-.lv-probe {
-  position: fixed;
-  left: -9999px;
-  top: -9999px;
-  width: 1px;
-  height: var(--H);
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .lv-shelf {
   position: relative;
   width: 100%;
@@ -701,6 +720,7 @@ input {
   perspective: 2200px;
   perspective-origin: 50% 50%;
   touch-action: pan-y;
+  overscroll-behavior-x: contain;
   z-index: 20;
   cursor: grab;
 }
@@ -764,10 +784,10 @@ input {
 
 .lv-play-ring {
   position: absolute;
-  width: 38px;
-  height: 38px;
-  margin-left: -19px;
-  margin-top: -19px;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  margin-top: -20px;
   border-radius: 50%;
   border: 1px solid var(--accent);
   background: var(--bg-card);
@@ -793,11 +813,11 @@ input {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 1px solid var(--border-subtle);
-  background-color: rgba(22, 23, 28, 0.55);
+  background-color: rgba(22, 23, 28, 0.6);
   color: var(--text-primary);
   display: flex;
   align-items: center;
@@ -808,7 +828,7 @@ input {
 }
 
 [data-theme='light'] .hero-nav-arrow {
-  background-color: rgba(244, 242, 237, 0.85);
+  background-color: rgba(244, 242, 237, 0.88);
   border-color: var(--border-strong);
 }
 
@@ -819,11 +839,11 @@ input {
 }
 
 .hero-nav-arrow.prev {
-  left: 28px;
+  left: 24px;
 }
 
 .hero-nav-arrow.next {
-  right: 28px;
+  right: 24px;
 }
 
 .hero-nav-arrow svg {
@@ -870,7 +890,7 @@ input {
 
 .lv-cap-title {
   font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-primary);
@@ -916,12 +936,12 @@ input {
 }
 
 /* ============================================================================
-   SECTION 3 — BOOK LIST (KHO SÁCH, FILTER & MERGESORT)
+   SECTION 3 — BOOK LIST (KHO SÁCH, FILTER & CỤM MERGESORT NỔI BẬT)
    ============================================================================ */
 
 .section-booklist {
   flex: 1;
-  padding: 32px 0 42px;
+  padding: 34px 0 44px;
   background-color: var(--bg-page);
 }
 
@@ -953,11 +973,15 @@ input {
   color: var(--accent);
 }
 
+.booklist-subtitle b {
+  color: var(--accent);
+}
+
 .booklist-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .category-pills {
@@ -991,30 +1015,78 @@ input {
   color: var(--accent-contrast);
 }
 
+/* Vạch ngăn tách riêng nhóm Thể loại và Cụm Sắp xếp MergeSort */
+.controls-divider {
+  width: 1px;
+  height: 26px;
+  background-color: var(--border-strong);
+  opacity: 0.7;
+}
+
 .sort-dropdown-wrap {
   position: relative;
 }
 
-.sort-trigger-pill.sort-active {
+/* Nút Sắp xếp MergeSort tách riêng và nổi bật */
+.sort-featured-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  transition: all 0.22s ease;
+}
+
+.sort-featured-btn:hover,
+.sort-featured-btn.has-sort {
   border-color: var(--accent);
+  background-color: var(--bg-elevated);
+}
+
+.sort-btn-icon {
+  width: 15px;
+  height: 15px;
   color: var(--accent);
+}
+
+.sort-btn-prefix {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sort-btn-value {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.sort-algo-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  letter-spacing: 0.03em;
 }
 
 .sort-dropdown-menu {
   left: auto;
   right: 0;
-  min-width: 280px;
+  min-width: 230px;
 }
 
-.sort-menu-caption {
-  padding: 6px 10px 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-  border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 4px;
+.footer-copyright {
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 /* Lưới 5 cột Book Card trên Desktop (Đúng bố cục CauTrucGiaoDien.png) */
@@ -1224,7 +1296,7 @@ input {
 }
 
 /* ============================================================================
-   SECTION 4 — FOOTER (4 CLUSTERS HORIZONTAL)
+   SECTION 4 — FOOTER (3 CỤM NGANG CÂN ĐỐI)
    ============================================================================ */
 
 .section-footer {
@@ -1286,60 +1358,28 @@ input {
   color: var(--accent);
 }
 
-/* Quick Lookup Input + Button (Giữ nguyên hình khối Newsletter của ảnh gốc) */
-.footer-lookup-form {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  max-width: 390px;
-  height: 40px;
+.footer-top-btn {
+  height: 32px;
+  padding: 0 13px;
   border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-input);
-  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.footer-lookup-input {
-  flex: 1;
-  height: 100%;
-  padding: 0 14px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 12.5px;
-  outline: none;
-}
-
-.footer-lookup-input::placeholder {
-  color: var(--text-muted);
-}
-
-.footer-lookup-btn {
-  height: 100%;
-  padding: 0 20px;
-  border: none;
+.footer-top-btn:hover {
   background-color: var(--accent);
   color: var(--accent-contrast);
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.footer-lookup-btn:hover {
-  background-color: var(--accent-hover);
 }
 
 .footer-meta {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.footer-meta-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
 }
 
 .footer-tech-badges {

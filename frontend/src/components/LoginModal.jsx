@@ -5,19 +5,19 @@ const QUICK_ACCOUNTS = [
     maND: 'RD001',
     matKhau: 'pass123',
     label: 'RD001 · Trần Ngọc Hiếu',
-    role: 'READER (0đ phạt)',
+    role: 'Độc giả',
   },
   {
     maND: 'RD002',
     matKhau: 'pass123',
     label: 'RD002 · Lê Thị Mai',
-    role: 'READER (15.000đ phạt)',
+    role: 'Độc giả (Có phí phạt 15.000đ)',
   },
   {
     maND: 'AD001',
     matKhau: 'admin123',
     label: 'AD001 · Nguyễn Thành Hưng',
-    role: 'ADMIN (Ca Sáng)',
+    role: 'Thủ thư (Ca Sáng)',
   },
 ];
 
@@ -57,21 +57,18 @@ export default function LoginModal({ isOpen, onClose, onLogin }) {
           aria-label="Đóng"
           onClick={onClose}
         >
-          ĐÓNG ×
+          Đóng ×
         </button>
 
         <div className="login-header">
-          <span className="login-eyebrow">SCR-00 · XÁC THỰC HASH TABLE O(1)</span>
-          <h2>Đăng Nhập Aurelia Library</h2>
-          <p>
-            Xác thực qua <code>ReaderService::authenticate</code> &amp; đa hình{' '}
-            <code>UserFactory</code>
-          </p>
+          <span className="login-eyebrow">AURELIA LIBRARY</span>
+          <h2>Đăng Nhập Tài Khoản</h2>
+          <p>Dành cho Độc giả và Thủ thư thư viện</p>
         </div>
 
-        {/* Chon nhanh tai khoan mau trong data/readers.txt */}
+        {/* Chon nhanh tai khoan mau */}
         <div className="quick-accounts">
-          <span className="quick-label">Chọn nhanh tài khoản mẫu (`data/readers.txt`):</span>
+          <span className="quick-label">Chọn nhanh tài khoản dùng thử:</span>
           <div className="quick-pills">
             {QUICK_ACCOUNTS.map((acc) => (
               <button
@@ -93,7 +90,7 @@ export default function LoginModal({ isOpen, onClose, onLogin }) {
 
         <form className="login-form" onSubmit={handleSubmit}>
           <label className="form-field">
-            <span>Mã người dùng (`ADxxx` hoặc `RDxxx`)</span>
+            <span>Mã tài khoản</span>
             <input
               type="text"
               value={maND}
@@ -104,7 +101,7 @@ export default function LoginModal({ isOpen, onClose, onLogin }) {
           </label>
 
           <label className="form-field">
-            <span>Mật khẩu (`matKhau`)</span>
+            <span>Mật khẩu</span>
             <input
               type="password"
               value={matKhau}
@@ -117,7 +114,7 @@ export default function LoginModal({ isOpen, onClose, onLogin }) {
           {error && <div className="form-error-msg">{error}</div>}
 
           <button type="submit" className="primary-gold-btn full-width" disabled={loading}>
-            {loading ? 'Đang xác thực với C++ Backend...' : 'Đăng nhập Hệ thống'}
+            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
       </div>
