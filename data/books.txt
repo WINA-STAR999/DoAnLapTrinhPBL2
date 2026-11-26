@@ -1,12 +1,24 @@
-BK001|Cau Truc Du Lieu va Giai Thuat|Le Minh Hoang|Giao Trinh|2022|15|12|A1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|43
-BK002|Lap Trinh Huong Doi Tuong C++|Pham Van At|Giao Trinh|2021|10|0|A1-T3|data/images/covers/default_cover.png|data/images/spines/default_spine.png|58
+BK001|Cau Truc Du Lieu va Giai Thuat|Le Minh Hoang|Giao Trinh|2022|15|11|A1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|44
+BK002|Lap Trinh Huong Doi Tuong C++|Pham Van At|Giao Trinh|2021|10|0|A1-T3|data/images/covers/default_cover.png|data/images/spines/default_spine.png|39
 BK003|Design Patterns Elements of Reusable OO Software|Erich Gamma|Cong Nghe Phan Mem|2019|5|5|B2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|31
 BK004|Clean Architecture|Robert C. Martin|Cong Nghe Phan Mem|2020|8|7|B1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|49
 BK005|Giai Thuat va Lap Trinh|Le Minh Hoang|Tham Khao|2023|12|12|C3-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|36
-BK006|Clean Code Nghe Thuat Viet Ma Sach|Robert C. Martin|Cong Nghe Phan Mem|2021|10|8|B1-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|64
+BK006|Clean Code Nghe Thuat Viet Ma Sach|Robert C. Martin|Cong Nghe Phan Mem|2021|10|8|B1-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|32
 BK007|Nhap Mon Tri Tue Nhan Tao va Hoc May|Stuart Russell|Tri Tue Nhan Tao|2023|9|6|D2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|46
-BK008|He Dieu Hanh Khai Niem va Thiet Ke|Abraham Silberschatz|Giao Trinh|2020|14|11|A2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|29
-BK009|Mang May Tinh Tu Tren Xuong|James F. Kurose|He Thong Mang|2022|11|9|C1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|39
+BK008|He Dieu Hanh Khai Niem va Thiet Ke|Abraham Silberschatz|Giao Trinh|2020|14|11|A2-T1|data/images/covers/default_cover.png|data/images/spines/default_spine.png|30
+BK009|Mang May Tinh Tu Tren Xuong|James F. Kurose|He Thong Mang|2022|11|9|C1-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|40
 BK010|Refactoring Cai Tien Thiet Ke Ma Nguon|Martin Fowler|Cong Nghe Phan Mem|2019|6|0|B2-T3|data/images/covers/default_cover.png|data/images/spines/default_spine.png|33
 BK011|Co So Du Lieu va He Quan Tri SQL|Ramez Elmasri|Giao Trinh|2021|16|14|A3-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|27
-BK012|The Pragmatic Programmer Lap Trinh Thuc Dung|Andrew Hunt|Tham Khao|2024|7|5|C2-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|52
+BK012|The Pragmatic Programmer Lap Trinh Thuc Dung|Andrew Hunt|Tham Khao|2024|7|4|C2-T2|data/images/covers/default_cover.png|data/images/spines/default_spine.png|32
+BK014|The Silent Valley|Leon Vasari|Chính Kịch|2024|15|11|A1-T1|data/images/covers/BK014.png|data/images/spines/BK014.png|66
+BK015|The Blue Hour|Leon Vasari|Tâm Lý|2023|12|9|A1-T2|data/images/covers/BK015.png|data/images/spines/BK015.png|58
+BK016|River of Salt|Leon Vasari|Chính Kịch|2022|10|7|A1-T3|data/images/covers/BK016.png|data/images/spines/BK016.png|73
+BK017|The Last Summer|Leon Vasari|Tình Cảm|2021|14|11|A2-T1|data/images/covers/BK017.png|data/images/spines/BK017.png|49
+BK018|The Green Road|Leon Vasari|Phiêu Lưu|2024|16|13|A2-T2|data/images/covers/BK018.png|data/images/spines/BK018.png|82
+BK019|Noon in Ashes|Leon Vasari|Viễn Tây|2020|11|8|A2-T3|data/images/covers/BK019.png|data/images/spines/BK019.png|56
+BK020|The Observer|Leon Vasari|Bí Ẩn|2023|13|10|A3-T1|data/images/covers/BK020.png|data/images/spines/BK020.png|91
+BK021|The Fallen Birds|Leon Vasari|Chính Kịch|2022|12|8|A3-T2|data/images/covers/BK021.png|data/images/spines/BK021.png|69
+BK022|Light in the Storm|Leon Vasari|Tâm Lý|2021|15|12|A3-T3|data/images/covers/BK022.png|data/images/spines/BK022.png|68
+BK023|The Long Tide|Leon Vasari|Phiêu Lưu|2024|14|10|A4-T1|data/images/covers/BK023.png|data/images/spines/BK023.png|77
+BK024|A Quiet War|Leon Vasari|Chiến Tranh|2020|10|6|A4-T2|data/images/covers/BK024.png|data/images/spines/BK024.png|54
+BK025|Red Door|Leon Vasari|Kinh Dị|2023|12|9|A4-T3|data/images/covers/BK025.png|data/images/spines/BK025.png|88

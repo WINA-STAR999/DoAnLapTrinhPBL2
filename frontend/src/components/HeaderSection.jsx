@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getDisplayGenre } from '../utils/bookArtGenerator.js';
 
 const SEARCH_SCOPES = [
@@ -37,11 +37,38 @@ export default function HeaderSection({
   onNavigateSection,
   onOpenStage2Info,
 }) {
+  const headerRef = useRef(null);
   const [catOpen, setCatOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [scopeOpen, setScopeOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  const closeAllMenus = () => {
+    setCatOpen(false);
+    setAdminOpen(false);
+    setScopeOpen(false);
+    setNotifOpen(false);
+    setUserMenuOpen(false);
+  };
+
+  // Dong tat ca dropdown / popover khi click ra ngoai Header hoac nhan phim Esc
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        closeAllMenus();
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') closeAllMenus();
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
 
   const isLight = theme === 'light';
   const activeScope =
@@ -53,7 +80,7 @@ export default function HeaderSection({
   };
 
   return (
-    <header className="section-header" role="banner">
+    <header ref={headerRef} className="section-header" role="banner">
       <div className="container-main header-inner">
         {/* 1. Cum thuong hieu AURELIA LIBRARY (Trai) */}
         <a
@@ -254,10 +281,7 @@ export default function HeaderSection({
           </form>
 
           {/* Muc tha xuong phia ngoai ben phai o tim kiem: Ten sach / Tac gia / Ma sach */}
-          <div
-            className="search-scope-wrap"
-            onMouseLeave={() => setScopeOpen(false)}
-          >
+          <div className="search-scope-wrap">
             <button
               type="button"
               className="search-scope-btn"
@@ -354,12 +378,16 @@ export default function HeaderSection({
                   <span className="popover-count">{notifications.length} mục</span>
                 </div>
                 <div className="notif-list">
-                  {notifications.map((n, i) => (
-                    <div key={i} className={`notif-item notif-${n.type}`}>
-                      <span className="notif-tag">{n.tag}</span>
-                      <p className="notif-text">{n.text}</p>
-                    </div>
-                  ))}
+                  {notifications.length === 0 ? (
+                    <div className="notif-empty">Hiện không có thông báo mới.</div>
+                  ) : (
+                    notifications.map((n, i) => (
+                      <div key={i} className={`notif-item notif-${n.type}`}>
+                        <span className="notif-tag">{n.tag}</span>
+                        <p className="notif-text">{n.text}</p>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}

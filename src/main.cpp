@@ -9,43 +9,126 @@
 #include "../include/BLL/BookService.h"
 #include "../include/BLL/ReaderService.h"
 #include "../include/BLL/BorrowService.h"
-#include "../include/UI/AppInterface.h"
 #include <iostream>
+#include <fstream>
 #include <string>
 #include <cstdlib>
 
 using namespace std;
 
-// Ham xu ly cac lenh goi tu Web Bridge (--api) de thuc thi truc tiep tren CTDL C++
+// Chuyen chuoi ve chu in hoa de ho tro tra cuu ma sach O(1) trong bang bam
+static string toUpperAscii(const string& s) {
+    string kq = "";
+    for (int i = 0; i < (int)s.length(); i++) {
+        char c = s[i];
+        if (c >= 'a' && c <= 'z') {
+            kq += (char)(c - 32);
+        } else {
+            kq += c;
+        }
+    }
+    return kq;
+}
+
+// Doc file anh nhi phan trong thu muc data/images/ va ma hoa sang Base64 de truyen qua stdout
+static bool encodeBase64File(const string& relPath, string& outBase64) {
+    // Chi cho phep doc file ben trong thu muc data/images/ va chan ky tu ".."
+    if (relPath.find("data/images/") != 0 || relPath.find("..") != string::npos) {
+        return false;
+    }
+
+    ifstream file(relPath.c_str(), ios::binary | ios::ate);
+    if (!file.is_open()) {
+        return false;
+    }
+
+    streamsize size = file.tellg();
+    if (size <= 0) {
+        file.close();
+        return false;
+    }
+
+    file.seekg(0, ios::beg);
+    unsigned char* buffer = new unsigned char[(int)size];
+    if (!file.read((char*)buffer, size)) {
+        delete[] buffer;
+        file.close();
+        return false;
+    }
+    file.close();
+
+    static const char B64_TABLE[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    int len = (int)size;
+    outBase64 = "";
+    outBase64.reserve(((len + 2) / 3) * 4);
+
+    int i = 0;
+    while (i < len) {
+        unsigned int octetA = i < len ? buffer[i++] : 0;
+        unsigned int octetB = i < len ? buffer[i++] : 0;
+        unsigned int octetC = i < len ? buffer[i++] : 0;
+
+        unsigned int triple = (octetA << 16) + (octetB << 8) + octetC;
+
+        outBase64 += B64_TABLE[(triple >> 18) & 0x3F];
+        outBase64 += B64_TABLE[(triple >> 12) & 0x3F];
+        outBase64 += (i > len + 1) ? '=' : B64_TABLE[(triple >> 6) & 0x3F];
+        outBase64 += (i > len) ? '=' : B64_TABLE[triple & 0x3F];
+    }
+
+    // Chinh lai ky tu padding '=' o cuoi chuoi theo so du chia 3
+    int mod = len % 3;
+    if (mod == 1 && outBase64.length() >= 2) {
+        outBase64[outBase64.length() - 1] = '=';
+        outBase64[outBase64.length() - 2] = '=';
+    } else if (mod == 2 && outBase64.length() >= 1) {
+        outBase64[outBase64.length() - 1] = '=';
+    }
+
+    delete[] buffer;
+    return true;
+}
+
+// Ham xu ly cac lenh goi tu Web Bridge (--api) THONG QUA TANG NGHIEP VU BLL
+// Moi thao tac deu goi qua BookService, ReaderService, BorrowService
 int handleApiCommand(int argc, char* argv[],
                      ConfigManager& config,
                      FileLogger& logger,
-                     TransactionRepository& transRepo,
                      BookService& bookService,
                      ReaderService& readerService,
                      BorrowService& borrowService) {
     string action = argv[2];
 
     try {
-        // 1. Lay toan bo trang thai he thong (co ho tro MergeSort va Tim kiem O(1)/O(n))
+        // 1. Lay toan bo trang thai he thong qua BookService, ReaderService va BorrowService
         if (action == "state") {
             int sortChoice = 0;
             if (argc >= 4) {
                 sortChoice = atoi(argv[3]);
             }
             string keyword = "";
-            if (argc >= 5) {
+            if (argc >= 5 && string(argv[4]) != "__ALL__") {
                 keyword = argv[4];
             }
+            string scope = "all";
+            if (argc >= 6 && string(argv[5]) != "") {
+                scope = argv[5];
+            }
+            bool reverseOrder = false;
+            if (argc >= 7 && (string(argv[6]) == "1" || string(argv[6]) == "reverse")) {
+                reverseOrder = true;
+            }
 
-            // In thong so cau hinh tu ConfigManager
             cout << "CONFIG|" << config.getFinePerDay() << "|"
                  << config.getMaxBorrowDays() << "|"
                  << config.getHashTableSize() << "|"
                  << config.getMinYear() << "|"
-                 << config.getMaxYear() << "\n";
+                 << config.getMaxYear() << "|"
+                 << config.getFineStrategy() << "|"
+                 << bookService.getUndoCount() << "\n";
 
-            // Lay danh sach Top 10 sach muon nhieu nhat bang MergeSort tren DoublyLinkedList tam
             DoublyLinkedList<Sach> topBooks;
             bookService.getTopBorrowedBooks(topBooks, 10);
             Node<Sach>* topNode = topBooks.getHead();
@@ -54,37 +137,74 @@ int handleApiCommand(int argc, char* argv[],
                 topNode = topNode->next;
             }
 
-            // Neu nguoi dung chon chien luoc sap xep (1..5) thi goi MergeSort in-place
             if (sortChoice >= 1 && sortChoice <= 5) {
                 bookService.sortBooks(sortChoice);
             }
 
-            // Kiem tra tim kiem theo ma sach O(1) qua HashTable hoac tu khoa O(n)
             if (keyword != "") {
-                Sach* exactBook = bookService.searchById(keyword);
-                if (exactBook != nullptr) {
-                    cout << "SEARCH_MODE|HASH_O1\n";
-                    cout << "BOOK|" << exactBook->serializeToFile() << "\n";
-                } else {
+                if (scope == "id") {
+                    // Tim kiem theo Ma sach: uu tien tra cuu chinh xac O(1) qua HashTable, neu go mot phan ma thi tim chuoi con
+                    Sach* exactBook = bookService.searchById(toUpperAscii(keyword));
+                    if (exactBook != nullptr) {
+                        cout << "SEARCH_MODE|HASH_O1\n";
+                        cout << "BOOK|" << exactBook->serializeToFile() << "\n";
+                    } else {
+                        cout << "SEARCH_MODE|LINEAR_ON\n";
+                        DoublyLinkedList<Sach> foundList;
+                        bookService.searchByIdContains(keyword, foundList);
+                        Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
+                        while (bNode != nullptr) {
+                            cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
+                            bNode = reverseOrder ? bNode->prev : bNode->next;
+                        }
+                    }
+                } else if (scope == "title") {
+                    // Tim kiem rieng theo Ten sach qua BookService::searchByTitle
                     cout << "SEARCH_MODE|LINEAR_ON\n";
                     DoublyLinkedList<Sach> foundList;
-                    bookService.searchByKeyword(keyword, foundList);
-                    Node<Sach>* bNode = foundList.getHead();
+                    bookService.searchByTitle(keyword, foundList);
+                    Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
                     while (bNode != nullptr) {
                         cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                        bNode = bNode->next;
+                        bNode = reverseOrder ? bNode->prev : bNode->next;
+                    }
+                } else if (scope == "author") {
+                    // Tim kiem rieng theo Tac gia qua BookService::searchByAuthor
+                    cout << "SEARCH_MODE|LINEAR_ON\n";
+                    DoublyLinkedList<Sach> foundList;
+                    bookService.searchByAuthor(keyword, foundList);
+                    Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
+                    while (bNode != nullptr) {
+                        cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
+                        bNode = reverseOrder ? bNode->prev : bNode->next;
+                    }
+                } else {
+                    // Tim kiem tong hop
+                    Sach* exactBook = bookService.searchById(toUpperAscii(keyword));
+                    if (exactBook != nullptr) {
+                        cout << "SEARCH_MODE|HASH_O1\n";
+                        cout << "BOOK|" << exactBook->serializeToFile() << "\n";
+                    } else {
+                        cout << "SEARCH_MODE|LINEAR_ON\n";
+                        DoublyLinkedList<Sach> foundList;
+                        bookService.searchByKeyword(keyword, foundList);
+                        Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
+                        while (bNode != nullptr) {
+                            cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
+                            bNode = reverseOrder ? bNode->prev : bNode->next;
+                        }
                     }
                 }
             } else {
                 cout << "SEARCH_MODE|ALL\n";
-                Node<Sach>* bNode = bookService.getAllBooks().getHead();
+                const DoublyLinkedList<Sach>& allBooks = bookService.getAllBooks();
+                Node<Sach>* bNode = reverseOrder ? allBooks.getTail() : allBooks.getHead();
                 while (bNode != nullptr) {
                     cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                    bNode = bNode->next;
+                    bNode = reverseOrder ? bNode->prev : bNode->next;
                 }
             }
 
-            // In danh sach nguoi dung (ThuThu va DocGia)
             Node<NguoiDung*>* uNode = readerService.getAllUsers().getHead();
             while (uNode != nullptr) {
                 if (uNode->data != nullptr) {
@@ -93,22 +213,28 @@ int handleApiCommand(int argc, char* argv[],
                 uNode = uNode->next;
             }
 
-            // In danh sach giao dich muon tra
-            Node<GiaoDich>* tNode = transRepo.getTransactionList().getHead();
+            string todayStr = DateUtils::getCurrentDate();
+            Node<GiaoDich>* tNode = borrowService.getAllTransactions().getHead();
             while (tNode != nullptr) {
-                cout << "TRANS|" << tNode->data.serializeToFile() << "\n";
+                int soNgayTre = 0;
+                if (tNode->data.getTrangThai() == "DANG_MUON") {
+                    try {
+                        soNgayTre = DateUtils::diffDays(tNode->data.getHanTra(), todayStr);
+                    } catch (...) {
+                        soNgayTre = 0;
+                    }
+                }
+                cout << "TRANS|" << tNode->data.serializeToFile() << "|" << soNgayTre << "\n";
                 tNode = tNode->next;
             }
 
-            // In hang doi cho FIFO (std::queue<YeuCauMuon>)
-            queue<YeuCauMuon> qCopy = transRepo.getWaitQueue();
+            queue<YeuCauMuon> qCopy = borrowService.getWaitQueue();
             while (!qCopy.empty()) {
                 cout << "QUEUE|" << qCopy.front().serializeToFile() << "\n";
                 qCopy.pop();
             }
 
-            // In ngan xep lich su LIFO (std::stack<LichSuGiaoDich>)
-            stack<LichSuGiaoDich> sCopy = transRepo.getHistoryStack();
+            stack<LichSuGiaoDich> sCopy = borrowService.getHistoryStack();
             while (!sCopy.empty()) {
                 cout << "HISTORY|" << sCopy.top().serializeToFile() << "\n";
                 sCopy.pop();
@@ -117,7 +243,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 2. Xac thuc dang nhap O(1) qua HashTable
+        // 2. Xac thuc dang nhap qua ReaderService::authenticate
         if (action == "login") {
             if (argc < 5) {
                 cout << "ERR|Thieu ma nguoi dung hoac mat khau!\n";
@@ -134,7 +260,7 @@ int handleApiCommand(int argc, char* argv[],
             return 1;
         }
 
-        // 3. Muon sach hoac tu dong dua vao hang doi FIFO neu het sach
+        // 3. Muon sach hoac dua vao hang doi FIFO qua BorrowService::borrowBook
         if (action == "borrow") {
             if (argc < 5) {
                 cout << "ERR|Thieu ma doc gia hoac ma sach!\n";
@@ -156,7 +282,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 4. Tra sach, tinh tien phat va tu dong cap sach cho nguoi dau hang doi FIFO
+        // 4. Tra sach qua BorrowService::returnBook
         if (action == "return") {
             if (argc < 4) {
                 cout << "ERR|Thieu ma giao dich can tra!\n";
@@ -173,28 +299,33 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 5. Tra cuu nhanh Ma sach (BKxxx) hoac Ma giao dich (GDxxx) o Footer Section 4
+        // 5. Tra cuu nhanh Ma sach, Ma giao dich hoac Ma nguoi dung O(1) qua BookService, BorrowService, ReaderService
         if (action == "lookup") {
             if (argc < 4) {
-                cout << "ERR|Vui long nhap ma sach (BKxxx) hoac ma giao dich (GDxxx)!\n";
+                cout << "ERR|Vui long nhap ma can tra cuu!\n";
                 return 1;
             }
-            string code = argv[3];
+            string code = toUpperAscii(argv[3]);
             Sach* sach = bookService.searchById(code);
             if (sach != nullptr) {
                 cout << "OK|BOOK|" << sach->serializeToFile() << "\n";
                 return 0;
             }
-            GiaoDich* gd = transRepo.findById(code);
+            NguoiDung* user = readerService.getReaderById(code);
+            if (user != nullptr) {
+                cout << "OK|USER|" << user->serializeToFile() << "\n";
+                return 0;
+            }
+            GiaoDich* gd = borrowService.getTransactionById(code);
             if (gd != nullptr) {
                 cout << "OK|TRANS|" << gd->serializeToFile() << "\n";
                 return 0;
             }
-            cout << "ERR|Khong tim thay ma sach hoac ma giao dich: " << code << "\n";
+            cout << "ERR|Khong tim thay ma: " << code << "\n";
             return 1;
         }
 
-        // 6. Them sach moi (ADMIN)
+        // 6. Them sach moi qua BookService::addBook
         if (action == "add-book") {
             if (argc < 11) {
                 cout << "ERR|Thieu thong tin sach can them!\n";
@@ -218,7 +349,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 7. Cap nhat thong tin sach (ADMIN)
+        // 7. Cap nhat thong tin sach qua BookService::updateBook
         if (action == "update-book") {
             if (argc < 11) {
                 cout << "ERR|Thieu thong tin sach can cap nhat!\n";
@@ -247,7 +378,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 8. Xoa sach (ADMIN - kiem tra rang buoc soLuongHienCo == tongSoLuong)
+        // 8. Xoa sach qua BookService::deleteBook
         if (action == "delete-book") {
             if (argc < 4) {
                 cout << "ERR|Thieu ma sach can xoa!\n";
@@ -259,11 +390,203 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
+        // 9. Hoan tac thao tac kho sach qua BookService::undoLastAction
+        if (action == "undo-book") {
+            bookService.undoLastAction();
+            cout << "OK|UNDONE|" << bookService.getUndoCount() << "\n";
+            return 0;
+        }
+
+        // 10. Them nguoi dung moi qua UserFactory va ReaderService::addReader
+        if (action == "add-reader") {
+            if (argc < 8) {
+                cout << "ERR|Thieu thong tin nguoi dung!\n";
+                return 1;
+            }
+            string role = argv[3];
+            string maND = argv[4];
+            string hoTen = argv[5];
+            string soDT = argv[6];
+            string matKhau = argv[7];
+            if (matKhau == "" || matKhau == "__KEEP__") {
+                NguoiDung* current = readerService.getReaderById(maND);
+                if (current != nullptr) {
+                    matKhau = current->getMatKhau();
+                } else {
+                    matKhau = "pass123";
+                }
+            }
+            string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "0");
+
+            NguoiDung* newUser = UserFactory::createUser(role, maND, hoTen, soDT, matKhau, extra);
+            try {
+                readerService.addReader(newUser);
+            } catch (...) {
+                delete newUser;
+                throw;
+            }
+            cout << "OK|USER_ADDED|" << newUser->serializeToFile() << "\n";
+            return 0;
+        }
+
+        // 11. Cap nhat nguoi dung qua ReaderService::updateReader
+        if (action == "update-reader") {
+            if (argc < 8) {
+                cout << "ERR|Thieu thong tin nguoi dung can cap nhat!\n";
+                return 1;
+            }
+            string role = argv[3];
+            string maND = argv[4];
+            string hoTen = argv[5];
+            string soDT = argv[6];
+            string matKhau = argv[7];
+            if (matKhau == "" || matKhau == "__KEEP__") {
+                NguoiDung* current = readerService.getReaderById(maND);
+                if (current != nullptr) {
+                    matKhau = current->getMatKhau();
+                } else {
+                    matKhau = "pass123";
+                }
+            }
+            string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "0");
+
+            NguoiDung* tempUser = UserFactory::createUser(role, maND, hoTen, soDT, matKhau, extra);
+            try {
+                readerService.updateReader(tempUser);
+            } catch (...) {
+                delete tempUser;
+                throw;
+            }
+            delete tempUser;
+
+            NguoiDung* updated = readerService.getReaderById(maND);
+            cout << "OK|USER_UPDATED|" << (updated != nullptr ? updated->serializeToFile() : maND) << "\n";
+            return 0;
+        }
+
+        // 12. Xoa nguoi dung qua ReaderService::deleteReader
+        if (action == "delete-reader") {
+            if (argc < 4) {
+                cout << "ERR|Thieu ma nguoi dung can xoa!\n";
+                return 1;
+            }
+            string maND = argv[3];
+            readerService.deleteReader(maND);
+            cout << "OK|USER_DELETED|" << maND << "\n";
+            return 0;
+        }
+
+        // 13. Thanh toan tien phat qua ReaderService::clearFine
+        if (action == "clear-fine") {
+            if (argc < 5) {
+                cout << "ERR|Thieu ma doc gia hoac so tien thanh toan!\n";
+                return 1;
+            }
+            string maDocGia = argv[3];
+            double amount = atof(argv[4]);
+            readerService.clearFine(maDocGia, amount);
+            double conLai = readerService.getFineAmount(maDocGia);
+            cout << "OK|FINE_CLEARED|" << maDocGia << "|" << conLai << "\n";
+            return 0;
+        }
+
+        // 14. Cap nhat ho so ca nhan qua ReaderService::updateProfile
+        if (action == "update-profile") {
+            if (argc < 6) {
+                cout << "ERR|Thieu thong tin ho so!\n";
+                return 1;
+            }
+            string maND = argv[3];
+            string hoTen = argv[4];
+            string soDT = argv[5];
+            readerService.updateProfile(maND, hoTen, soDT);
+            NguoiDung* updated = readerService.getReaderById(maND);
+            cout << "OK|PROFILE_UPDATED|" << (updated != nullptr ? updated->serializeToFile() : maND) << "\n";
+            return 0;
+        }
+
+        // 15. Doi mat khau qua ReaderService::changePassword
+        if (action == "change-password") {
+            if (argc < 6) {
+                cout << "ERR|Thieu mat khau cu hoac mat khau moi!\n";
+                return 1;
+            }
+            string maND = argv[3];
+            string oldPass = argv[4];
+            string newPass = argv[5];
+            readerService.changePassword(maND, oldPass, newPass);
+            cout << "OK|PASSWORD_CHANGED|" << maND << "\n";
+            return 0;
+        }
+
+        // 16. Cap nhat cau hinh qua ConfigManager (day du 5 tham so: FINE_PER_DAY, MAX_BORROW_DAYS, MIN_YEAR, MAX_YEAR, HASH_TABLE_SIZE)
+        if (action == "update-config") {
+            if (argc < 7) {
+                cout << "ERR|Thieu tham so cau hinh!\n";
+                return 1;
+            }
+            config.setFinePerDay(atof(argv[3]));
+            config.setMaxBorrowDays(atoi(argv[4]));
+            config.setMinYear(atoi(argv[5]));
+            config.setMaxYear(atoi(argv[6]));
+            if (argc >= 8) {
+                int hSize = atoi(argv[7]);
+                if (hSize > 0) {
+                    config.setHashTableSize(hSize);
+                }
+            }
+            config.saveToFile("data/config.ini");
+            logger.logInfo("ConfigManager", "Cap nhat tham so data/config.ini thanh cong");
+            cout << "OK|CONFIG_UPDATED|" << config.getFinePerDay() << "|"
+                 << config.getMaxBorrowDays() << "|"
+                 << config.getMinYear() << "|"
+                 << config.getMaxYear() << "|"
+                 << config.getHashTableSize() << "\n";
+            return 0;
+        }
+
+        // 17. Doc nhat ky he thong qua FileLogger::readRecentLogs
+        if (action == "logs") {
+            int maxLines = (argc >= 4) ? atoi(argv[3]) : 60;
+            string logsText = logger.readRecentLogs(maxLines);
+            cout << "OK|LOGS_BEGIN\n" << logsText << "\nLOGS_END\n";
+            return 0;
+        }
+
+        // 18. Chuyen doi phuong thuc tinh phi phat (STANDARD hoac PROGRESSIVE) va luu vao data/config.ini
+        if (action == "set-fine-strategy") {
+            string strat = (argc >= 4) ? toUpperAscii(argv[3]) : "STANDARD";
+            if (strat != "PROGRESSIVE") {
+                strat = "STANDARD";
+            }
+            config.setFineStrategy(strat);
+            config.saveToFile("data/config.ini");
+            logger.logInfo("BorrowService", "Chuyen phuong thuc tinh phi phat sang: " + strat);
+            cout << "OK|STRATEGY_CHANGED|" << strat << "\n";
+            return 0;
+        }
+
+        // 19. Doc file anh bia / anh gay tu data/images/ va tra ve chuoi Base64
+        if (action == "get-image") {
+            if (argc < 4) {
+                cout << "ERR|Thieu duong dan file anh!\n";
+                return 1;
+            }
+            string relPath = argv[3];
+            string b64 = "";
+            if (!encodeBase64File(relPath, b64)) {
+                cout << "ERR|Khong the doc file anh: " << relPath << "\n";
+                return 1;
+            }
+            cout << "OK|IMAGE_B64|" << b64 << "\n";
+            return 0;
+        }
+
         cout << "ERR|Lenh API khong hop le: " << action << "\n";
         return 1;
     } catch (const LibraryException& e) {
         cout << "ERR|" << e.getErrorMessage() << "\n";
-        logger.logError("API", e.what());
+        logger.logError("BLL", e.what());
         return 1;
     } catch (const exception& e) {
         cout << "ERR|" << e.what() << "\n";
@@ -273,46 +596,38 @@ int handleApiCommand(int argc, char* argv[],
 
 // Diem vao chinh cua he thong Quan ly Thu vien PBL 2
 int main(int argc, char* argv[]) {
-    // 1. Khoi tao tham so cau hinh tu file data/config.ini
     ConfigManager& config = ConfigManager::getInstance();
     try {
         config.loadFromFile("data/config.ini");
-    } catch (...) {
-        // Neu file chua ton tai thi he thong tu dong ap dung gia tri mac dinh
-    }
+    } catch (...) {}
 
-    // 2. Khoi tao he thong ghi log FileLogger
     FileLogger& logger = FileLogger::getInstance();
 
     try {
-        // 3. Khoi tao cac kho du lieu (Repositories)
         BookRepository bookRepo(config.getBooksPath());
         ReaderRepository readerRepo(config.getReadersPath());
         TransactionRepository transRepo(config.getTransactionsPath(), 
                                         config.getWaitlistQueuePath(), 
                                         config.getHistoryStackPath());
 
-        // 4. Khoi tao chien luoc tinh tien phat Strategy
-        StandardFineStrategy fineStrategy;
-
-        // 5. Khoi tao cac dich vu nghiep vu BLL thong qua Constructor Dependency Injection
-        BookService bookService(&bookRepo, &logger, &transRepo);
-        ReaderService readerService(&readerRepo, &transRepo, &logger);
-        BorrowService borrowService(&bookRepo, &readerRepo, &transRepo, &fineStrategy, &logger);
-
-        // Neu chuong trinh duoc goi voi tham so --api tu Web Bridge
-        if (argc >= 3 && string(argv[1]) == "--api") {
-            return handleApiCommand(argc, argv, config, logger,
-                                    transRepo, bookService, readerService, borrowService);
+        StandardFineStrategy standardFineStrategy;
+        ProgressiveFineStrategy progressiveFineStrategy;
+        IFineStrategy* activeFineStrategy = &standardFineStrategy;
+        if (config.getFineStrategy() == "PROGRESSIVE") {
+            activeFineStrategy = &progressiveFineStrategy;
         }
 
-        // 6. Khoi tao va khoi chay giao dien Console UI AppInterface mac dinh
-        logger.logInfo("System", "Bootstrapped Library Management System PBL 2");
-        AppInterface app(&bookService, &readerService, &borrowService, 
-                         &bookRepo, &readerRepo, &transRepo);
-        app.run();
+        BookService bookService(&bookRepo, &logger, &transRepo);
+        ReaderService readerService(&readerRepo, &transRepo, &logger);
+        BorrowService borrowService(&bookRepo, &readerRepo, &transRepo, activeFineStrategy, &logger);
 
-        logger.logInfo("System", "Shutdown Library Management System PBL 2 cleanly");
+        if (argc >= 3 && string(argv[1]) == "--api") {
+            return handleApiCommand(argc, argv, config, logger,
+                                    bookService, readerService, borrowService);
+        }
+
+        cout << "LibraryManagement_PBL2 BLL Backend (su dung qua giao dien Web React + Vite tai frontend/).\n";
+        cout << "Vi du kiem tra nhanh: LibraryManagement.exe --api state 0\n";
     } catch (const LibraryException& e) {
         cerr << "\n[!] LOI KHOI TAO HE THONG: " << e.what() << "\n";
         logger.logError("System", string("Fatal initialization error: ") + e.what());

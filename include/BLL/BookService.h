@@ -53,8 +53,17 @@ public:
     // 5. Tim kiem sach theo ma trong O(1) bang bang bam
     Sach* searchById(const string& maSach) const;
 
-    // 6. Tim kiem sach theo tu khoa (ten sach, tac gia, the loai)
+    // 6. Tim kiem sach theo tu khoa chung (ten sach, tac gia, the loai)
     void searchByKeyword(const string& keyword, DoublyLinkedList<Sach>& resultList) const;
+
+    // 6a. Tim kiem sach rieng theo Ten sach (tim chuoi con khong phan biet hoa thuong)
+    void searchByTitle(const string& keyword, DoublyLinkedList<Sach>& resultList) const;
+
+    // 6b. Tim kiem sach rieng theo Tac gia (tim chuoi con khong phan biet hoa thuong)
+    void searchByAuthor(const string& keyword, DoublyLinkedList<Sach>& resultList) const;
+
+    // 6c. Tim kiem sach theo chuoi con Ma sach (khi nguoi dung nhap mot phan ma sach)
+    void searchByIdContains(const string& keyword, DoublyLinkedList<Sach>& resultList) const;
 
     // 7. Sap xep danh sach sach theo chien luoc ISortStrategy (Merge Sort)
     void sortBooks(int strategyChoice);

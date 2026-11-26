@@ -14,7 +14,7 @@ export default function BookDetailModal({
   config,
   onClose,
   onBorrowBook,
-  onReturnTransaction,
+  onEditBook,
   onDeleteBook,
   onOpenLogin,
 }) {
@@ -56,16 +56,10 @@ export default function BookDetailModal({
     }
   };
 
-  const handleReturnClick = async (maGD) => {
-    setSubmitting(true);
-    try {
-      await onReturnTransaction(maGD);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleDeleteClick = async () => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa sách ${book.maSach} khỏi kho?`)) {
+      return;
+    }
     setSubmitting(true);
     try {
       await onDeleteBook(book.maSach);
@@ -99,11 +93,19 @@ export default function BookDetailModal({
                 src={art.spineUrl}
                 alt={`Gáy sách ${book.maSach}`}
                 className="detail-spine-preview"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/data/images/spines/default_spine.png';
+                }}
               />
               <img
                 src={art.coverUrl}
                 alt={getDisplayTitle(book)}
                 className="detail-cover-preview"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/data/images/covers/default_cover.png';
+                }}
               />
             </div>
             <div className="detail-location-banner">
@@ -183,7 +185,7 @@ export default function BookDetailModal({
               </div>
             )}
 
-            {/* Khu vuc nut hanh dong theo vai tro */}
+            {/* Khu vuc nut hanh dong theo vai tro (khop 100% AppInterface.cpp goc) */}
             <div className="detail-actions-bar">
               {!currentUser && (
                 <button
@@ -191,7 +193,9 @@ export default function BookDetailModal({
                   className="primary-gold-btn"
                   onClick={onOpenLogin}
                 >
-                  Đăng nhập để Mượn sách hoặc Đặt chờ
+                  {isOut
+                    ? 'Đăng nhập để Đăng ký vào Hàng đợi chờ'
+                    : 'Đăng nhập tài khoản (Độc giả / Thủ thư)'}
                 </button>
               )}
 
@@ -205,17 +209,9 @@ export default function BookDetailModal({
                         </strong>
                         <span>
                           Ngày mượn: {myActiveTrans.ngayMuon} · Hạn trả:{' '}
-                          {myActiveTrans.hanTra}
+                          {myActiveTrans.hanTra} · Vui lòng liên hệ Thủ thư tại quầy khi trả sách
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        className="primary-gold-btn"
-                        disabled={submitting}
-                        onClick={() => handleReturnClick(myActiveTrans.maGD)}
-                      >
-                        {submitting ? 'Đang xử lý...' : 'Trả sách ngay'}
-                      </button>
                     </div>
                   ) : myQueuePos >= 0 ? (
                     <div className="active-borrow-notice queued">
@@ -228,6 +224,17 @@ export default function BookDetailModal({
                         </span>
                       </div>
                     </div>
+                  ) : !isOut ? (
+                    <div className="active-borrow-notice">
+                      <div>
+                        <strong>
+                          Sách hiện đang còn {book.soLuongHienCo}/{book.tongSoLuong} cuốn trên kệ tại vị trí {book.viTri}!
+                        </strong>
+                        <span>
+                          Bạn không cần vào hàng đợi chờ — vui lòng trực tiếp liên hệ Thủ thư tại quầy để lập phiếu mượn ngay.
+                        </span>
+                      </div>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -237,16 +244,24 @@ export default function BookDetailModal({
                     >
                       {submitting
                         ? 'Đang xử lý...'
-                        : isOut
-                        ? `Hết sách — Đăng ký chờ mượn (Vị trí #${bookWaitList.length + 1})`
-                        : 'Mượn sách ngay'}
+                        : `Hết sách — Đăng ký chờ mượn (Vị trí #${bookWaitList.length + 1})`}
                     </button>
                   )}
                 </>
               )}
 
               {currentUser && currentUser.vaiTro === 'ADMIN' && (
-                <div className="admin-detail-actions">
+                <div className="admin-detail-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  {onEditBook && (
+                    <button
+                      type="button"
+                      className="primary-gold-btn"
+                      disabled={submitting}
+                      onClick={() => onEditBook(book)}
+                    >
+                      Chỉnh sửa thông tin sách
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="danger-outline-btn"

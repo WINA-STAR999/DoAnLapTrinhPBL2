@@ -13,6 +13,7 @@ private:
     int hashTableSize;          // Kich thuoc khoi tao cho bang bam HashTable (mac dinh 101)
     int minYear;                // Nam xuat ban toi thieu hop le (1900)
     int maxYear;                // Nam xuat ban toi da hop le (2026)
+    string fineStrategy;        // Phuong thuc tinh tien phat: STANDARD hoac PROGRESSIVE
 
     // Duong dan den cac file du lieu
     string booksPath;           // Duong dan file books.txt
@@ -56,6 +57,9 @@ public:
 
     int getMaxYear() const;
     void setMaxYear(int value);
+
+    const string& getFineStrategy() const;
+    void setFineStrategy(const string& strategy);
 
     // Getter va Setter cho cac duong dan file
     const string& getBooksPath() const;

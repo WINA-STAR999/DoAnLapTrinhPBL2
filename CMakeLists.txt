@@ -31,7 +31,6 @@ set(SOURCES
     src/BLL/BookService.cpp
     src/BLL/ReaderService.cpp
     src/BLL/BorrowService.cpp
-    src/UI/AppInterface.cpp
     src/main.cpp
 )
 

@@ -4,62 +4,6 @@
 
 using namespace std;
 
-// Ham khoi tao nhan cac phu thuoc thong qua Constructor Dependency Injection
-BorrowService::BorrowService(BookRepository* bRepo, ReaderRepository* rRepo,
-                             TransactionRepository* tRepo, IFineStrategy* fStrategy, ILogger* log)
-    : bookRepo(bRepo), readerRepo(rRepo), transRepo(tRepo), fineStrategy(fStrategy), logger(log) {}
-
-// Ham sinh ma giao dich tiep theo (vi du: GD001, GD002, GD004...)
-string BorrowService::generateTransactionId() const {
-    int maxId = 0;
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        string ma = curr->data.getMaGD();
-        if (ma.length() >= 5 && ma.substr(0, 2) == "GD") {
-            try {
-                int num = stoi(ma.substr(2));
-                if (num > maxId) {
-                    maxId = num;
-                }
-            } catch (...) {}
-        }
-        curr = curr->next;
-    }
-
-    int nextId = maxId + 1;
-    char buffer[15];
-    snprintf(buffer, sizeof(buffer), "GD%03d", nextId);
-    return string(buffer);
-}
-
-// Ham sinh ma nhat ky tiep theo (vi du: LG101, LG104...)
-string BorrowService::generateHistoryId() const {
-    int maxId = 100;
-    stack<LichSuGiaoDich> tempStack = transRepo->getHistoryStack();
-    while (!tempStack.empty()) {
-        string ma = tempStack.top().maLog;
-        if (ma.length() >= 5 && ma.substr(0, 2) == "LG") {
-            try {
-                int num = stoi(ma.substr(2));
-                if (num > maxId) {
-                    maxId = num;
-                }
-            } catch (...) {}
-        }
-        tempStack.pop();
-    }
-
-    int nextId = maxId + 1;
-    char buffer[15];
-    snprintf(buffer, sizeof(buffer), "LG%03d", nextId);
-    return string(buffer);
-}
-
-// Thay doi chien luoc tinh tien phat dong thoi gian chay
-void BorrowService::setFineStrategy(IFineStrategy* newStrategy) {
-    fineStrategy = newStrategy;
-}
-
 // 1. Muon sach
 GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach,
                                     const string& ngayMuon, bool autoEnqueueIfOut) {
@@ -140,6 +84,64 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
         return nullptr;
     }
 }
+
+// Ham khoi tao nhan cac phu thuoc thong qua Constructor Dependency Injection
+BorrowService::BorrowService(BookRepository* bRepo, ReaderRepository* rRepo,
+                             TransactionRepository* tRepo, IFineStrategy* fStrategy, ILogger* log)
+    : bookRepo(bRepo), readerRepo(rRepo), transRepo(tRepo), fineStrategy(fStrategy), logger(log) {}
+
+// Ham sinh ma giao dich tiep theo (vi du: GD001, GD002, GD004...)
+string BorrowService::generateTransactionId() const {
+    int maxId = 0;
+    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
+    while (curr != nullptr) {
+        string ma = curr->data.getMaGD();
+        if (ma.length() >= 5 && ma.substr(0, 2) == "GD") {
+            try {
+                int num = stoi(ma.substr(2));
+                if (num > maxId) {
+                    maxId = num;
+                }
+            } catch (...) {}
+        }
+        curr = curr->next;
+    }
+
+    int nextId = maxId + 1;
+    char buffer[15];
+    snprintf(buffer, sizeof(buffer), "GD%03d", nextId);
+    return string(buffer);
+}
+
+// Ham sinh ma nhat ky tiep theo (vi du: LG101, LG104...)
+string BorrowService::generateHistoryId() const {
+    int maxId = 100;
+    stack<LichSuGiaoDich> tempStack = transRepo->getHistoryStack();
+    while (!tempStack.empty()) {
+        string ma = tempStack.top().maLog;
+        if (ma.length() >= 5 && ma.substr(0, 2) == "LG") {
+            try {
+                int num = stoi(ma.substr(2));
+                if (num > maxId) {
+                    maxId = num;
+                }
+            } catch (...) {}
+        }
+        tempStack.pop();
+    }
+
+    int nextId = maxId + 1;
+    char buffer[15];
+    snprintf(buffer, sizeof(buffer), "LG%03d", nextId);
+    return string(buffer);
+}
+
+// Thay doi chien luoc tinh tien phat dong thoi gian chay
+void BorrowService::setFineStrategy(IFineStrategy* newStrategy) {
+    fineStrategy = newStrategy;
+}
+
+
 
 // 2. Tra sach
 double BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe) {
@@ -266,4 +268,14 @@ stack<LichSuGiaoDich>& BorrowService::getHistoryStack() {
 
 const stack<LichSuGiaoDich>& BorrowService::getHistoryStack() const {
     return transRepo->getHistoryStack();
+}
+
+// 8. Lay toan bo danh sach giao dich thong qua tang BLL
+const DoublyLinkedList<GiaoDich>& BorrowService::getAllTransactions() const {
+    return transRepo->getTransactionList();
+}
+
+// Tim giao dich theo ma giao dich thong qua tang BLL
+GiaoDich* BorrowService::getTransactionById(const string& maGD) const {
+    return transRepo->findById(maGD);
 }

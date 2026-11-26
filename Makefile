@@ -16,7 +16,6 @@ SRCS = src/Utils/ConfigManager.cpp \
        src/BLL/BookService.cpp \
        src/BLL/ReaderService.cpp \
        src/BLL/BorrowService.cpp \
-       src/UI/AppInterface.cpp \
        src/main.cpp
 
 OBJS = $(SRCS:.cpp=.o)

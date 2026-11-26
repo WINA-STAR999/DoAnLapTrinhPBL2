@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   getBookArt,
   getDisplayGenre,
@@ -16,9 +16,11 @@ const SORT_STRATEGIES = [
 
 export default function BookListSection({
   books = [],
+  isLoading = false,
   categories = [],
   selectedCategory = 'ALL',
   onSelectCategory,
+  onResetFilters,
   sortChoice = 0,
   onSortChange,
   searchQuery = '',
@@ -26,7 +28,19 @@ export default function BookListSection({
   waitQueue = [],
   onSelectBook,
 }) {
+  const sortWrapRef = useRef(null);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+
+  // Dong menu Sap xep khi click ra ngoai
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (sortWrapRef.current && !sortWrapRef.current.contains(e.target)) {
+        setSortDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   // Loc theo the loai tren danh sach sach
   const visibleBooks =
@@ -93,15 +107,22 @@ export default function BookListSection({
                   {getDisplayGenre(cat)}
                 </button>
               ))}
+              {selectedCategory !== 'ALL' && !primaryCats.includes(selectedCategory) && (
+                <button
+                  type="button"
+                  className="cat-pill active"
+                  onClick={() => onSelectCategory('ALL')}
+                  title="Nhấn để bỏ lọc thể loại này"
+                >
+                  {getDisplayGenre(selectedCategory)} ×
+                </button>
+              )}
             </div>
 
             <span className="controls-divider" aria-hidden="true" />
 
             {/* Cum Sap xep tach rieng va noi bat hon */}
-            <div
-              className="sort-dropdown-wrap"
-              onMouseLeave={() => setSortDropdownOpen(false)}
-            >
+            <div ref={sortWrapRef} className="sort-dropdown-wrap">
               <button
                 type="button"
                 className={`sort-featured-btn ${sortChoice > 0 ? 'has-sort' : ''}`}
@@ -155,13 +176,23 @@ export default function BookListSection({
         </div>
 
         {/* Luoi danh sach sach (5 cot tren Desktop) */}
-        {visibleBooks.length === 0 ? (
+        {isLoading ? (
+          <div className="empty-books-state">
+            <p>Đang tải dữ liệu kho sách từ tầng nghiệp vụ C++ BLL...</p>
+          </div>
+        ) : visibleBooks.length === 0 ? (
           <div className="empty-books-state">
             <p>Không tìm thấy đầu sách nào khớp với điều kiện tra cứu hiện tại.</p>
             <button
               type="button"
               className="cat-pill active"
-              onClick={() => onSelectCategory('ALL')}
+              onClick={() => {
+                if (onResetFilters) {
+                  onResetFilters();
+                } else {
+                  onSelectCategory('ALL');
+                }
+              }}
             >
               Hiển thị toàn bộ kho sách
             </button>
@@ -186,6 +217,10 @@ export default function BookListSection({
                       alt={getDisplayTitle(book)}
                       className="book-card-cover"
                       loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/data/images/covers/default_cover.png';
+                      }}
                     />
                     <span className="book-shelf-overlay" title={`Vị trí kệ ${book.viTri}`}>
                       {book.viTri}

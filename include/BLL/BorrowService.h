@@ -74,6 +74,10 @@ public:
     // 7. Truy cap ngan xep lich su
     stack<LichSuGiaoDich>& getHistoryStack();
     const stack<LichSuGiaoDich>& getHistoryStack() const;
+
+    // 8. Lay toan bo danh sach giao dich va tim giao dich theo ma qua tang BLL
+    const DoublyLinkedList<GiaoDich>& getAllTransactions() const;
+    GiaoDich* getTransactionById(const string& maGD) const;
 };
 
 #endif // BORROW_SERVICE_H

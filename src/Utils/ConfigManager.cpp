@@ -12,6 +12,7 @@ ConfigManager::ConfigManager() {
     hashTableSize = 101;
     minYear = 1900;
     maxYear = 2026;
+    fineStrategy = "STANDARD";
 
     booksPath = "data/books.txt";
     readersPath = "data/readers.txt";
@@ -100,6 +101,10 @@ void ConfigManager::loadFromFile(const string& filePath) {
             try {
                 maxYear = stoi(giaTri);
             } catch (...) {}
+        } else if (khoa == "FINE_STRATEGY") {
+            if (giaTri == "PROGRESSIVE" || giaTri == "STANDARD") {
+                fineStrategy = giaTri;
+            }
         } else if (khoa == "BOOKS_PATH" || khoa == "BOOKS_FILE") {
             if (!giaTri.empty()) booksPath = giaTri;
         } else if (khoa == "READERS_PATH" || khoa == "READERS_FILE") {
@@ -131,6 +136,7 @@ void ConfigManager::saveToFile(const string& filePath) {
     file << "HASH_TABLE_SIZE=" << hashTableSize << "\n";
     file << "MIN_YEAR=" << minYear << "\n";
     file << "MAX_YEAR=" << maxYear << "\n";
+    file << "FINE_STRATEGY=" << fineStrategy << "\n";
     file << "BOOKS_PATH=" << booksPath << "\n";
     file << "READERS_PATH=" << readersPath << "\n";
     file << "TRANSACTIONS_PATH=" << transactionsPath << "\n";
@@ -180,6 +186,18 @@ int ConfigManager::getMaxYear() const {
 
 void ConfigManager::setMaxYear(int value) {
     maxYear = value;
+}
+
+const string& ConfigManager::getFineStrategy() const {
+    return fineStrategy;
+}
+
+void ConfigManager::setFineStrategy(const string& strategy) {
+    if (strategy == "PROGRESSIVE") {
+        fineStrategy = "PROGRESSIVE";
+    } else {
+        fineStrategy = "STANDARD";
+    }
 }
 
 const string& ConfigManager::getBooksPath() const {

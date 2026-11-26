@@ -1,8 +1,83 @@
 #include "../../include/BLL/BookService.h"
 #include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
 
 using namespace std;
+
+// Ham phu tro phan tich 11 truong cua Sach tu mang chuoi
+static Sach parseSachFields(string truong[], int batDau) {
+    string ma = truong[batDau + 0];
+    string ten = truong[batDau + 1];
+    string tg = truong[batDau + 2];
+    string tl = truong[batDau + 3];
+    int nam = atoi(truong[batDau + 4].c_str());
+    int tongSL = atoi(truong[batDau + 5].c_str());
+    int slHienCo = atoi(truong[batDau + 6].c_str());
+    string vt = truong[batDau + 7];
+    string bia = truong[batDau + 8];
+    string gay = truong[batDau + 9];
+    int luotMuon = atoi(truong[batDau + 10].c_str());
+    return Sach(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
+}
+
+// Luu trang thai Undo Stack xuong file data/undo_stack.txt de duy tri giua cac lenh goi BLL
+static void saveUndoStackFile(const stack<ActionLog>& st) {
+    stack<ActionLog> temp = st;
+    stack<ActionLog> reversed;
+    while (!temp.empty()) {
+        reversed.push(temp.top());
+        temp.pop();
+    }
+    ofstream out("data/undo_stack.txt");
+    if (!out.is_open()) return;
+    while (!reversed.empty()) {
+        ActionLog log = reversed.top();
+        reversed.pop();
+        int typeInt = (log.type == ADD_BOOK) ? 0 : (log.type == UPDATE_BOOK ? 1 : 2);
+        out << typeInt << "|" << log.oldState.serializeToFile() << "|" << log.newState.serializeToFile() << "\n";
+    }
+    out.close();
+}
+
+// Nap trang thai Undo Stack tu file data/undo_stack.txt khi khoi tao BookService
+static void loadUndoStackFile(stack<ActionLog>& st) {
+    while (!st.empty()) st.pop();
+    ifstream in("data/undo_stack.txt");
+    if (!in.is_open()) return;
+    string line;
+    while (getline(in, line)) {
+        if (line.empty()) continue;
+        if (line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+
+        string truong[23];
+        int soTruong = 0;
+        string tuTam = "";
+        for (int i = 0; i < (int)line.length(); i++) {
+            if (line[i] == '|') {
+                if (soTruong < 23) {
+                    truong[soTruong++] = tuTam;
+                    tuTam = "";
+                }
+            } else {
+                tuTam += line[i];
+            }
+        }
+        if (soTruong < 23) {
+            truong[soTruong++] = tuTam;
+        }
+        if (soTruong == 23) {
+            int typeInt = atoi(truong[0].c_str());
+            ActionType t = (typeInt == 0) ? ADD_BOOK : (typeInt == 1 ? UPDATE_BOOK : DELETE_BOOK);
+            Sach oldS = parseSachFields(truong, 1);
+            Sach newS = parseSachFields(truong, 12);
+            st.push(ActionLog(t, oldS, newS));
+        }
+    }
+    in.close();
+}
 
 // Ham chuyen chuoi ky tu ve chu thuong de tim kiem khong phan biet hoa thuong
 static string toLowerString(const string& str) {
@@ -20,7 +95,9 @@ static string toLowerString(const string& str) {
 
 // Ham khoi tao nhan cac phu thuoc qua Dependency Injection
 BookService::BookService(BookRepository* bRepo, ILogger* log, TransactionRepository* tRepo)
-    : bookRepo(bRepo), logger(log), transRepo(tRepo) {}
+    : bookRepo(bRepo), logger(log), transRepo(tRepo) {
+    loadUndoStackFile(undoStack);
+}
 
 // Ham sinh ma nhat ky tiep theo (vi du: LG104)
 string BookService::generateHistoryId() const {
@@ -61,6 +138,7 @@ void BookService::addBook(const Sach& s) {
 
     // Day thao tac vao Undo Stack
     undoStack.push(ActionLog(ADD_BOOK, s, s));
+    saveUndoStackFile(undoStack);
 
     // Ghi nhat ky hoat dong
     if (logger != nullptr) {
@@ -92,6 +170,7 @@ void BookService::updateBook(const Sach& s) {
 
     // Day vao Undo Stack voi trang thai cu va trang thai moi
     undoStack.push(ActionLog(UPDATE_BOOK, snapshotCu, s));
+    saveUndoStackFile(undoStack);
 
     // Ghi log
     if (logger != nullptr) {
@@ -130,6 +209,7 @@ void BookService::deleteBook(const string& maSach) {
 
     // Day hanh dong DELETE_BOOK vao Undo Stack
     undoStack.push(ActionLog(DELETE_BOOK, snapshot, snapshot));
+    saveUndoStackFile(undoStack);
 
     // Ghi log
     if (logger != nullptr) {
@@ -151,6 +231,7 @@ void BookService::undoLastAction() {
     // Lay hanh dong gan nhat o dinh ngan xep
     ActionLog log = undoStack.top();
     undoStack.pop();
+    saveUndoStackFile(undoStack);
 
     if (log.type == ADD_BOOK) {
         // Hoan tac cua THEM la XOA sach vua them
@@ -202,6 +283,51 @@ void BookService::searchByKeyword(const string& keyword, DoublyLinkedList<Sach>&
         if (tenLower.find(kwLower) != string::npos ||
             tgLower.find(kwLower) != string::npos ||
             tlLower.find(kwLower) != string::npos) {
+            resultList.insertTail(curr->data);
+        }
+        curr = curr->next;
+    }
+}
+
+// 6a. Tim kiem sach rieng theo truong Ten sach (dung string::find tim chuoi con trong chuoi me)
+void BookService::searchByTitle(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerString(keyword);
+
+    Node<Sach>* curr = bookRepo->getBookList().getHead();
+    while (curr != nullptr) {
+        string tenLower = toLowerString(curr->data.getTenSach());
+        if (tenLower.find(kwLower) != string::npos) {
+            resultList.insertTail(curr->data);
+        }
+        curr = curr->next;
+    }
+}
+
+// 6b. Tim kiem sach rieng theo truong Tac gia (dung string::find tim chuoi con trong chuoi me)
+void BookService::searchByAuthor(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerString(keyword);
+
+    Node<Sach>* curr = bookRepo->getBookList().getHead();
+    while (curr != nullptr) {
+        string tgLower = toLowerString(curr->data.getTacGia());
+        if (tgLower.find(kwLower) != string::npos) {
+            resultList.insertTail(curr->data);
+        }
+        curr = curr->next;
+    }
+}
+
+// 6c. Tim kiem sach theo chuoi con Ma sach (ho tro khi nguoi dung go mot phan ma nhu "001" hoac "BK0")
+void BookService::searchByIdContains(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerString(keyword);
+
+    Node<Sach>* curr = bookRepo->getBookList().getHead();
+    while (curr != nullptr) {
+        string maLower = toLowerString(curr->data.getMaSach());
+        if (maLower.find(kwLower) != string::npos) {
             resultList.insertTail(curr->data);
         }
         curr = curr->next;

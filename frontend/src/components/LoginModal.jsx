@@ -44,7 +44,7 @@ export default function LoginModal({ isOpen, onClose, onLogin }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop login-backdrop" onClick={onClose}>
       <div
         className="modal-card login-modal"
         role="dialog"

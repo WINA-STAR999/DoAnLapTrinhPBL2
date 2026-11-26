@@ -5,18 +5,9 @@ import BookListSection from './components/BookListSection.jsx';
 import FooterSection from './components/FooterSection.jsx';
 import BookDetailModal from './components/BookDetailModal.jsx';
 import LoginModal from './components/LoginModal.jsx';
+import ReaderPortalModal from './components/ReaderPortalModal.jsx';
+import AdminPortalModal from './components/AdminPortalModal.jsx';
 import { getDisplayTitle } from './utils/bookArtGenerator.js';
-
-// Ham bo dau tieng Viet de ho tro tim kiem ca co dau lan khong dau
-function normalizeVi(str) {
-  return String(str || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .trim();
-}
 
 export default function App() {
   // 1. Quan ly Dual Theme: 'dark' (Mac dinh - Gold/Obsidian) <-> 'light' ("Bat den" - Paper/Cobalt)
@@ -33,7 +24,7 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // 2. Trang thai du lieu dong bo tu C++ Backend qua Node Bridge (/api/*)
+  // 2. Trang thai du lieu dong bo tu C++ BLL qua Node Bridge (/api/*)
   const [appState, setAppState] = useState({
     config: {
       finePerDay: 5000,
@@ -41,6 +32,8 @@ export default function App() {
       hashTableSize: 101,
       minYear: 1900,
       maxYear: 2026,
+      fineStrategy: 'STANDARD',
+      undoCount: 0,
     },
     searchMode: 'ALL',
     topBooks: [],
@@ -55,6 +48,8 @@ export default function App() {
   const [sortChoice, setSortChoice] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState('title'); // 'title' | 'author' | 'id'
+  const [reverseTraversal, setReverseTraversal] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Tai khoan dang nhap hien tai (ThuThu hoac DocGia)
   const [currentUser, setCurrentUser] = useState(() => {
@@ -66,9 +61,14 @@ export default function App() {
     }
   });
 
-  // Modal chi tiet sach & Modal dang nhap
+  // Modals: Chi tiet sach, Dang nhap, Khu vuc Doc gia (SCR-R2), Khu vuc Thu thu (SCR-A1..A4)
   const [selectedBookCode, setSelectedBookCode] = useState(null);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [readerPortalOpen, setReaderPortalOpen] = useState(false);
+  const [readerInitialTab, setReaderInitialTab] = useState('borrows');
+  const [adminPortalOpen, setAdminPortalOpen] = useState(false);
+  const [adminInitialTab, setAdminInitialTab] = useState('books');
+  const [adminEditBook, setAdminEditBook] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((text, type = 'info') => {
@@ -78,12 +78,24 @@ export default function App() {
     }, 5200);
   }, []);
 
-  // Nap du lieu tu C++ Backend
+  // Nap du lieu tu C++ BLL (ket noi truc tiep sap xep, duyet xuoi/nguoc va 3 ham tim kiem theo truong cua BookService)
   const fetchCppState = useCallback(
-    async (sortVal = sortChoice) => {
+    async (
+      sortVal = sortChoice,
+      queryVal = searchQuery,
+      scopeVal = searchScope,
+      revVal = reverseTraversal
+    ) => {
       try {
         const params = new URLSearchParams();
         params.set('sort', String(sortVal));
+        if (String(queryVal || '').trim() !== '') {
+          params.set('q', String(queryVal).trim());
+          params.set('scope', String(scopeVal || 'title'));
+        }
+        if (revVal) {
+          params.set('reverse', '1');
+        }
         const res = await fetch(`/api/state?${params.toString()}`);
         const data = await res.json();
         if (data.ok) {
@@ -99,51 +111,68 @@ export default function App() {
           });
         }
       } catch (err) {
-        console.error('Loi ket noi C++ Bridge:', err);
+        console.error('Loi ket noi C++ BLL Bridge:', err);
+      } finally {
+        setIsLoading(false);
       }
     },
-    [sortChoice]
+    [sortChoice, searchQuery, searchScope, reverseTraversal]
   );
 
   useEffect(() => {
-    fetchCppState(sortChoice);
-  }, [sortChoice, fetchCppState]);
+    const timer = setTimeout(() => {
+      fetchCppState(sortChoice, searchQuery, searchScope, reverseTraversal);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [sortChoice, searchQuery, searchScope, reverseTraversal, fetchCppState]);
 
-  // Loc danh sach sach theo dung tieu chi duoc chon o dropdown ben phai (Ten sach / Tac gia / Ma sach)
-  const searchedBooks = useMemo(() => {
-    const q = normalizeVi(searchQuery);
-    if (!q) return appState.books;
-
-    return appState.books.filter((book) => {
-      if (searchScope === 'id') {
-        return normalizeVi(book.maSach).includes(q);
+  // Nhan phim Escape de dong nhanh hop thoai dang mo o tren cung
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key !== 'Escape') return;
+      if (loginModalOpen) {
+        setLoginModalOpen(false);
+      } else if (selectedBookCode) {
+        setSelectedBookCode(null);
+      } else if (readerPortalOpen) {
+        setReaderPortalOpen(false);
+      } else if (adminPortalOpen) {
+        setAdminPortalOpen(false);
       }
-      if (searchScope === 'author') {
-        return normalizeVi(book.tacGia).includes(q);
-      }
-      return (
-        normalizeVi(book.tenSach).includes(q) ||
-        normalizeVi(getDisplayTitle(book)).includes(q)
-      );
-    });
-  }, [appState.books, searchQuery, searchScope]);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [loginModalOpen, selectedBookCode, readerPortalOpen, adminPortalOpen]);
 
-  // Khi nhan Enter trong o tim kiem
+  // Khi nhan Enter trong o tim kiem: goi tra cuu nhanh O(1) qua /api/lookup neu dang tim theo Ma
   const handleSearchSubmit = async () => {
     const q = searchQuery.trim();
     if (!q) return;
 
     if (searchScope === 'id') {
-      const code = q.toUpperCase();
-      const res = await fetch(`/api/lookup?code=${encodeURIComponent(code)}`);
-      const data = await res.json();
-      if (data.ok && data.type === 'BOOK' && data.book) {
-        setSelectedBookCode(data.book.maSach);
-        showToast(
-          `Đã tìm thấy sách ${data.book.maSach} — ${getDisplayTitle(data.book)} (Kệ ${data.book.viTri})`,
-          'success'
-        );
-        return;
+      try {
+        const code = q.toUpperCase();
+        const res = await fetch(`/api/lookup?code=${encodeURIComponent(code)}`);
+        const data = await res.json();
+        if (data.ok && data.type === 'BOOK' && data.book) {
+          setSelectedBookCode(data.book.maSach);
+          showToast(
+            `Đã tìm thấy sách ${data.book.maSach} — ${getDisplayTitle(data.book)} (Kệ ${data.book.viTri})`,
+            'success'
+          );
+          return;
+        }
+        if (data.ok && data.type === 'TRANS' && data.transaction) {
+          const t = data.transaction;
+          showToast(
+            `Phiếu mượn ${t.maGD}: Độc giả ${t.maDocGia} · Sách ${t.maSach} · Hạn trả ${t.hanTra} (${t.trangThai})`,
+            'info'
+          );
+          return;
+        }
+        showToast(data.error || `Không tìm thấy mã: ${code}`, 'warning');
+      } catch (err) {
+        showToast(err.message || 'Lỗi tra cứu mã!', 'danger');
       }
     }
 
@@ -225,7 +254,7 @@ export default function App() {
     return list;
   }, [currentUser, appState]);
 
-  // Xu ly Dang nhap
+  // Xu ly Dang nhap qua ReaderService::authenticate
   const handleLogin = async (maND, matKhau) => {
     const res = await fetch('/api/login', {
       method: 'POST',
@@ -243,11 +272,13 @@ export default function App() {
 
   const handleLogout = () => {
     setCurrentUser(null);
+    setReaderPortalOpen(false);
+    setAdminPortalOpen(false);
     localStorage.removeItem('aurelia-user');
     showToast('Đã đăng xuất khỏi Aurelia Library.', 'info');
   };
 
-  // Xu ly Muon sach / Dang ky cho
+  // Xu ly Muon sach / Dang ky cho qua BorrowService::borrowBook
   const handleBorrowBook = async (maDocGia, maSach) => {
     const res = await fetch('/api/borrow', {
       method: 'POST',
@@ -263,29 +294,10 @@ export default function App() {
       data.message,
       data.mode === 'QUEUED' ? 'warning' : 'success'
     );
-    await fetchCppState(sortChoice);
+    await fetchCppState(sortChoice, searchQuery, searchScope);
   };
 
-  // Xu ly Tra sach
-  const handleReturnTransaction = async (maGD) => {
-    const res = await fetch('/api/return', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ maGD }),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      showToast(data.error || 'Không thể trả sách!', 'danger');
-      return;
-    }
-    showToast(
-      data.message,
-      data.tienPhat > 0 ? 'warning' : 'success'
-    );
-    await fetchCppState(sortChoice);
-  };
-
-  // Xu ly Xoa sach (ADMIN)
+  // Xu ly Xoa sach qua BookService::deleteBook
   const handleDeleteBook = async (maSach) => {
     const res = await fetch('/api/book/delete', {
       method: 'POST',
@@ -299,7 +311,7 @@ export default function App() {
     }
     setSelectedBookCode(null);
     showToast(data.message, 'success');
-    await fetchCppState(sortChoice);
+    await fetchCppState(sortChoice, searchQuery, searchScope);
   };
 
   const handleNavigateSection = (target) => {
@@ -312,11 +324,39 @@ export default function App() {
     }
   };
 
-  const handleOpenStage2Info = (screenName) => {
-    showToast(
-      `Mục "${screenName}" sẽ được hoàn thiện chi tiết ở Chặng 2!`,
-      'info'
-    );
+  // Mo cac phan he Chang 2 (SCR-R2 cho Doc gia & SCR-A1..A4 cho Thu thu)
+  const handleOpenStage2Screen = (screenName) => {
+    if (!currentUser) {
+      setLoginModalOpen(true);
+      return;
+    }
+    if (currentUser.vaiTro === 'READER') {
+      if (screenName.includes('Hồ sơ')) {
+        setReaderInitialTab('profile');
+      } else {
+        setReaderInitialTab('borrows');
+      }
+      setReaderPortalOpen(true);
+      return;
+    }
+    // Phan luong 4 tab cua Thu thu
+    if (screenName.includes('Độc giả')) {
+      setAdminInitialTab('readers');
+    } else if (screenName.includes('Mượn/Trả')) {
+      setAdminInitialTab('borrows');
+    } else if (screenName.includes('Nhật ký') || screenName.includes('Cấu hình')) {
+      setAdminInitialTab('system');
+    } else {
+      setAdminInitialTab('books');
+    }
+    setAdminPortalOpen(true);
+  };
+
+  const handleEditBookFromDetail = (book) => {
+    setSelectedBookCode(null);
+    setAdminInitialTab('books');
+    setAdminEditBook(book);
+    setAdminPortalOpen(true);
   };
 
   return (
@@ -352,7 +392,7 @@ export default function App() {
         onSelectCategory={setSelectedCategory}
         notifications={notifications}
         onNavigateSection={handleNavigateSection}
-        onOpenStage2Info={handleOpenStage2Info}
+        onOpenStage2Info={handleOpenStage2Screen}
       />
 
       {/* SECTION 2 — TOP 10 BOOKS (INTERACTIVE 3D BOOKSHELF) */}
@@ -363,10 +403,15 @@ export default function App() {
 
       {/* SECTION 3 — BOOK LIST */}
       <BookListSection
-        books={searchedBooks}
+        books={appState.books}
+        isLoading={isLoading}
         categories={categories}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
+        onResetFilters={() => {
+          setSelectedCategory('ALL');
+          setSearchQuery('');
+        }}
         sortChoice={sortChoice}
         onSortChange={setSortChoice}
         searchQuery={searchQuery}
@@ -391,17 +436,56 @@ export default function App() {
           config={appState.config}
           onClose={() => setSelectedBookCode(null)}
           onBorrowBook={handleBorrowBook}
-          onReturnTransaction={handleReturnTransaction}
+          onEditBook={handleEditBookFromDetail}
           onDeleteBook={handleDeleteBook}
           onOpenLogin={() => setLoginModalOpen(true)}
         />
       )}
 
-      {/* MODAL DANG NHAP */}
+      {/* MODAL DANG NHAP (SCR-00) */}
       <LoginModal
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
         onLogin={handleLogin}
+      />
+
+      {/* CHANG 2: KHU VUC DOC GIA (SCR-R2: SACH CUA TOI & HO SO CA NHAN) */}
+      <ReaderPortalModal
+        isOpen={readerPortalOpen}
+        initialTab={readerInitialTab}
+        onClose={() => setReaderPortalOpen(false)}
+        currentUser={currentUser}
+        books={appState.books}
+        transactions={appState.transactions}
+        waitQueue={appState.waitQueue}
+        historyStack={appState.historyStack}
+        onRefreshState={() => fetchCppState(sortChoice, searchQuery, searchScope)}
+        onUpdateCurrentUser={(u) => {
+          setCurrentUser(u);
+          localStorage.setItem('aurelia-user', JSON.stringify(u));
+        }}
+        showToast={showToast}
+      />
+
+      {/* CHANG 2: BANG DIEU KHIEN QUAN TRI THU THU (SCR-A1 -> SCR-A4) */}
+      <AdminPortalModal
+        isOpen={adminPortalOpen}
+        initialTab={adminInitialTab}
+        editBookRequest={adminEditBook}
+        onClearEditBookRequest={() => setAdminEditBook(null)}
+        onClose={() => setAdminPortalOpen(false)}
+        config={appState.config}
+        books={appState.books}
+        users={appState.users}
+        transactions={appState.transactions}
+        waitQueue={appState.waitQueue}
+        historyStack={appState.historyStack}
+        reverseTraversal={reverseTraversal}
+        onToggleReverseTraversal={() => setReverseTraversal((v) => !v)}
+        onRefreshState={() =>
+          fetchCppState(sortChoice, searchQuery, searchScope, reverseTraversal)
+        }
+        showToast={showToast}
       />
     </div>
   );

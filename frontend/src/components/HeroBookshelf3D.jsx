@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   getBookArt,
   getDisplayGenre,
-  getDisplaySubtitle,
   getDisplayTitle,
 } from '../utils/bookArtGenerator.js';
 
@@ -168,17 +167,26 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
     }
     st.tapes = tapes;
 
-    // Khoi tao caption ban dau
+    // Khoi tao caption ban dau dong nhat voi khi cuon
     const initBook = topBooks[startIdx];
     if (initBook) {
       if (capTitleRef.current) {
-        capTitleRef.current.innerHTML = `<span>${getDisplayTitle(initBook)}</span>`;
+        capTitleRef.current.textContent = '';
+        const sp = document.createElement('span');
+        sp.textContent = getDisplayTitle(initBook);
+        capTitleRef.current.appendChild(sp);
       }
       if (capSubRef.current) {
-        capSubRef.current.innerHTML = `<span>${initBook.tacGia.toUpperCase()} · ${getDisplaySubtitle(initBook)}</span>`;
+        capSubRef.current.textContent = '';
+        const sp = document.createElement('span');
+        sp.textContent = `${initBook.tacGia.toUpperCase()} · ${getDisplayGenre(initBook.theLoai).toUpperCase()}`;
+        capSubRef.current.appendChild(sp);
       }
       if (capMetaRef.current) {
-        capMetaRef.current.innerHTML = `<span>#${startIdx + 1} TOP MƯỢN · ${initBook.maSach} · KỆ ${initBook.viTri} · ${initBook.soLuotMuon} LƯỢT MƯỢN</span>`;
+        capMetaRef.current.textContent = '';
+        const sp = document.createElement('span');
+        sp.textContent = `#${startIdx + 1} TOP MƯỢN · ${initBook.maSach} · KỆ ${initBook.viTri} · ${initBook.soLuotMuon} LƯỢT MƯỢN`;
+        capMetaRef.current.appendChild(sp);
       }
     }
 
@@ -225,10 +233,11 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
     };
     shelfEl.addEventListener('wheel', handleWheel, { passive: false });
 
-    // Ho tro phim mui ten trai / phai khi khong dang go trong o input
+    // Ho tro phim mui ten trai / phai khi khong dang go trong o input hoac mo modal
     const handleKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.querySelector('.modal-backdrop')) return;
       if (e.key === 'ArrowLeft') {
         st.T = Math.round(st.T) - 1;
       } else if (e.key === 'ArrowRight') {
@@ -236,6 +245,21 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
+
+    // Dam bao tha chuot o bat ky dau tren cua so deu ket thuc thao tac keo (khong bi ket drag)
+    const handleWindowPointerUp = () => {
+      if (!st.pointerDown) return;
+      st.pointerDown = false;
+      if (st.isDragging) {
+        st.isDragging = false;
+        st.T = Math.round(st.T);
+        setTimeout(() => {
+          st.dragPreventClick = false;
+        }, 60);
+      }
+    };
+    window.addEventListener('pointerup', handleWindowPointerUp);
+    window.addEventListener('pointercancel', handleWindowPointerUp);
 
     // Vong lap vat ly requestAnimationFrame
     let rafId = null;
@@ -364,6 +388,8 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
       window.removeEventListener('resize', measure);
       shelfEl.removeEventListener('wheel', handleWheel);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('pointerup', handleWindowPointerUp);
+      window.removeEventListener('pointercancel', handleWindowPointerUp);
     };
   }, [topBooks]);
 
@@ -504,7 +530,11 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
             <span>{activeBook ? getDisplayTitle(activeBook) : ''}</span>
           </div>
           <div ref={capSubRef} className="lv-cap-mask lv-cap-sub">
-            <span>{activeBook ? activeBook.tacGia : ''}</span>
+            <span>
+              {activeBook
+                ? `${activeBook.tacGia.toUpperCase()} · ${getDisplayGenre(activeBook.theLoai).toUpperCase()}`
+                : ''}
+            </span>
           </div>
           <div ref={capMetaRef} className="lv-cap-mask lv-cap-year">
             <span>
