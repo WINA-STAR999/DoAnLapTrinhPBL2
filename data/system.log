@@ -45,3 +45,8 @@
 [2026-11-27 04:29:31] [INFO] [BorrowService] Muon sach thanh cong: RD001 muon BK014 (Ma GD: GD011, Han tra: 11/12/2026)
 [2026-11-27 04:29:53] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
 [2026-11-27 05:00:16] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: RD001 (READER)
+[2026-11-27 05:02:45] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-11-28 09:55:20] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/default_cover_1.png
+[2026-11-28 09:55:20] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/default_spine_1.png
+[2026-11-28 09:55:20] [INFO] [BookService] Them sach thanh cong: BK026 - Sách test
+[2026-11-28 09:56:16] [INFO] [BookService] Cap nhat sach thanh cong: BK026

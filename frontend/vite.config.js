@@ -17,14 +17,14 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
-// Goi lenh BLL truc tiep qua LibraryManagement.exe --api ...
-function runCppBll(args = []) {
+// Goi lenh BLL truc tiep qua LibraryManagement.exe --api ... (ho tro truyen du lieu lon qua stdin)
+function runCppBll(args = [], stdinData = null) {
   const sanitized = args.map((a) => String(a ?? '').replace(/[\r\n]/g, ' '));
   return new Promise((resolve, reject) => {
-    execFile(
+    const child = execFile(
       EXE_PATH,
       ['--api', ...sanitized],
-      { cwd: ROOT_DIR, timeout: 15000, maxBuffer: 20 * 1024 * 1024, windowsHide: true },
+      { cwd: ROOT_DIR, timeout: 20000, maxBuffer: 30 * 1024 * 1024, windowsHide: true },
       (error, stdout, stderr) => {
         const output = String(stdout || '').trim();
         if (error && !output.startsWith('ERR|') && !output.startsWith('OK|')) {
@@ -33,6 +33,10 @@ function runCppBll(args = []) {
         resolve(output);
       }
     );
+    if (stdinData !== null && child.stdin) {
+      child.stdin.write(String(stdinData));
+      child.stdin.end();
+    }
   });
 }
 
@@ -525,8 +529,8 @@ function aureliaCppBridgePlugin() {
                 strategy,
                 message:
                   strategy === 'PROGRESSIVE'
-                    ? 'Đã chuyển sang mức tính phí lũy tiến (Progressive Fine)!'
-                    : 'Đã chuyển sang mức tính phí tiêu chuẩn (Standard Fine)!',
+                    ? 'Đã chuyển sang biểu phí quá hạn lũy tiến!'
+                    : 'Đã chuyển sang biểu phí quá hạn tiêu chuẩn!',
               }));
             } else {
               res.statusCode = 400;
@@ -548,7 +552,7 @@ function aureliaCppBridgePlugin() {
             ]);
             if (raw.startsWith('OK|CONFIG_UPDATED|')) {
               res.statusCode = 200;
-              res.end(JSON.stringify({ ok: true, message: 'Đã lưu cấu hình hệ thống vào data/config.ini!' }));
+              res.end(JSON.stringify({ ok: true, message: 'Đã lưu cấu hình hệ thống thành công!' }));
             } else {
               res.statusCode = 400;
               res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể cập nhật cấu hình!') }));
@@ -571,11 +575,30 @@ function aureliaCppBridgePlugin() {
             return;
           }
 
+          // 19. POST /api/book/upload-image (BookService::saveBookImage -> BookRepository::saveImageFile)
+          if (req.method === 'POST' && pathname === '/api/book/upload-image') {
+            const { kind, fileName, dataBase64 } = await readJsonBody(req);
+            const raw = await runCppBll(
+              ['save-book-image', kind || '', fileName || ''],
+              dataBase64 || ''
+            );
+            if (raw.startsWith('OK|IMAGE_SAVED|')) {
+              const savedPath = raw.slice('OK|IMAGE_SAVED|'.length).trim();
+              imageBufferCache.delete(savedPath);
+              res.statusCode = 200;
+              res.end(JSON.stringify({ ok: true, path: savedPath }));
+            } else {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể lưu file ảnh!') }));
+            }
+            return;
+          }
+
           res.statusCode = 404;
           res.end(JSON.stringify({ ok: false, error: 'Endpoint API không tồn tại' }));
         } catch (err) {
           res.statusCode = 500;
-          res.end(JSON.stringify({ ok: false, error: err.message || 'Lỗi kết nối C++ BLL Bridge' }));
+          res.end(JSON.stringify({ ok: false, error: err.message || 'Lỗi kết nối đến máy chủ hệ thống' }));
         }
       });
     },

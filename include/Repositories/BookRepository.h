@@ -61,6 +61,15 @@ public:
 
     // Xoa toan bo du lieu trong bo nho RAM
     void clear();
+
+    // Ghi file anh nhi phan (anh bia / anh gay) xuong thu muc data/images/
+    void saveImageFile(const string& duongDanFile, const unsigned char* duLieu, int kichThuoc);
+
+    // Kiem tra file anh da ton tai trong thu muc data/images/ hay chua
+    bool imageFileExists(const string& duongDanFile) const;
+
+    // Doc file anh nhi phan tu thu muc data/images/ ra bo nho dong
+    bool readImageFile(const string& duongDanFile, unsigned char*& outDuLieu, int& outKichThuoc) const;
 };
 
 #endif // BOOK_REPOSITORY_H

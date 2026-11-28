@@ -165,7 +165,7 @@ export default function App() {
         if (data.ok && data.type === 'TRANS' && data.transaction) {
           const t = data.transaction;
           showToast(
-            `Phiếu mượn ${t.maGD}: Độc giả ${t.maDocGia} · Sách ${t.maSach} · Hạn trả ${t.hanTra} (${t.trangThai})`,
+            `Phiếu mượn ${t.maGD}: Độc giả ${t.maDocGia} · Sách ${t.maSach} · Hạn trả ${t.hanTra} (${t.trangThai === 'DANG_MUON' ? 'Đang mượn' : 'Đã trả'})`,
             'info'
           );
           return;

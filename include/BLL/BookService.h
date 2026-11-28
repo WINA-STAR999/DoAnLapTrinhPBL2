@@ -81,6 +81,12 @@ public:
     // 11. Lay danh sach Top N cuon sach duoc muon nhieu nhat (mac dinh Top 10)
     // Khong lam thay doi thu tu danh sach sach goc trong BookRepository
     void getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int limit = 10) const;
+
+    // 12. Kiem tra hop le, giai ma Base64 va luu anh bia / anh gay xuong data/images/ qua BookRepository
+    string saveBookImage(const string& loaiAnh, const string& tenFileGoc, const string& duLieuBase64);
+
+    // 13. Doc file anh bia / anh gay tu BookRepository va ma hoa sang Base64
+    bool readBookImageBase64(const string& duongDanFile, string& outBase64) const;
 };
 
 #endif // BOOK_SERVICE_H

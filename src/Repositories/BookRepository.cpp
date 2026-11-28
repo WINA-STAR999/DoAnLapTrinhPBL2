@@ -205,3 +205,65 @@ void BookRepository::clear() {
     bookHash.clear();
     bookList.clear();
 }
+
+// Ghi du lieu anh nhi phan xuong thu muc data/images/
+void BookRepository::saveImageFile(const string& duongDanFile, const unsigned char* duLieu, int kichThuoc) {
+    if (duLieu == nullptr || kichThuoc <= 0) {
+        throw FileIOException("Du lieu anh rong hoac khong hop le!", "BookRepository");
+    }
+
+    // Mo file o che do nhi phan de ghi de toan bo byte cua anh
+    ofstream file(duongDanFile.c_str(), ios::binary | ios::trunc);
+    if (!file.is_open()) {
+        throw FileIOException("Khong the mo file anh de ghi: " + duongDanFile, "BookRepository");
+    }
+
+    file.write((const char*)duLieu, kichThuoc);
+    if (!file.good()) {
+        file.close();
+        throw FileIOException("Loi trong qua trinh ghi file anh: " + duongDanFile, "BookRepository");
+    }
+    file.close();
+}
+
+// Kiem tra su ton tai cua file anh trong thu muc data/images/
+bool BookRepository::imageFileExists(const string& duongDanFile) const {
+    ifstream file(duongDanFile.c_str());
+    if (file.is_open()) {
+        file.close();
+        return true;
+    }
+    return false;
+}
+
+// Doc du lieu anh nhi phan tu thu muc data/images/ vao mang cap phat dong
+bool BookRepository::readImageFile(const string& duongDanFile, unsigned char*& outDuLieu, int& outKichThuoc) const {
+    outDuLieu = nullptr;
+    outKichThuoc = 0;
+
+    ifstream file(duongDanFile.c_str(), ios::binary | ios::ate);
+    if (!file.is_open()) {
+        return false;
+    }
+
+    streamsize size = file.tellg();
+    if (size <= 0) {
+        file.close();
+        return false;
+    }
+
+    file.seekg(0, ios::beg);
+    outKichThuoc = (int)size;
+    outDuLieu = new unsigned char[outKichThuoc];
+
+    if (!file.read((char*)outDuLieu, size)) {
+        delete[] outDuLieu;
+        outDuLieu = nullptr;
+        outKichThuoc = 0;
+        file.close();
+        return false;
+    }
+
+    file.close();
+    return true;
+}

@@ -398,3 +398,208 @@ void BookService::getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int li
         daLay++;
     }
 }
+
+// Bang anh xa ky tu Base64 sang gia tri 6-bit (tra ve -1 neu khong phai ky tu Base64)
+static int layGiaTriBase64(char c) {
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+
+// Lam sach ten file anh: giu nguyen ten file goc nhung chi lay ky tu an toan (chu, so, '_', '-', '.')
+static string lamSachTenFileAnh(const string& tenFileGoc) {
+    // Neu duong dan co chua '/' hoac '\' thi chi cat lay phan ten file o cuoi
+    string ten = tenFileGoc;
+    for (int i = (int)tenFileGoc.length() - 1; i >= 0; i--) {
+        if (tenFileGoc[i] == '/' || tenFileGoc[i] == '\\') {
+            ten = tenFileGoc.substr(i + 1);
+            break;
+        }
+    }
+
+    string ketQua = "";
+    for (int i = 0; i < (int)ten.length(); i++) {
+        char c = ten[i];
+        if ((c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') ||
+            c == '_' || c == '-' || c == '.') {
+            ketQua += c;
+        } else if (c == ' ') {
+            ketQua += '_';
+        }
+    }
+
+    // Khong cho phep chuoi ".." hoac ten bat dau bang dau cham
+    while (ketQua.find("..") != string::npos) {
+        int viTri = (int)ketQua.find("..");
+        ketQua.replace(viTri, 2, "_");
+    }
+    while (!ketQua.empty() && ketQua[0] == '.') {
+        ketQua.erase(0, 1);
+    }
+
+    return ketQua;
+}
+
+// 12. Giai ma Base64 va luu anh bia / anh gay xuong data/images/ thong qua BookRepository
+string BookService::saveBookImage(const string& loaiAnh, const string& tenFileGoc, const string& duLieuBase64) {
+    if (loaiAnh != "covers" && loaiAnh != "spines") {
+        throw ValidationException("Loai anh khong hop le (chi chap nhan covers hoac spines)!", "BookService");
+    }
+
+    string tenFileSach = lamSachTenFileAnh(tenFileGoc);
+    if (tenFileSach.empty()) {
+        throw ValidationException("Ten file anh khong hop le!", "BookService");
+    }
+
+    // Kiem tra phan mo rong cua file anh (.png, .jpg, .jpeg, .webp)
+    string tenThuong = toLowerString(tenFileSach);
+    bool duoiHopLe = false;
+    int len = (int)tenThuong.length();
+    if (len > 4 && (tenThuong.substr(len - 4) == ".png" || tenThuong.substr(len - 4) == ".jpg")) {
+        duoiHopLe = true;
+    } else if (len > 5 && (tenThuong.substr(len - 5) == ".jpeg" || tenThuong.substr(len - 5) == ".webp")) {
+        duoiHopLe = true;
+    }
+    if (!duoiHopLe) {
+        throw ValidationException("Dinh dang anh khong ho tro (chi nhan .png, .jpg, .jpeg, .webp)!", "BookService");
+    }
+
+    // Bo qua tien to "data:image/...;base64," neu co
+    int viTriBatDau = 0;
+    size_t viTriPhay = duLieuBase64.find(',');
+    if (viTriPhay != string::npos) {
+        viTriBatDau = (int)viTriPhay + 1;
+    }
+
+    int doDaiChuoi = (int)duLieuBase64.length() - viTriBatDau;
+    if (doDaiChuoi <= 0) {
+        throw ValidationException("Du lieu anh Base64 bị trống!", "BookService");
+    }
+
+    // Cap phat mang byte tho de chua du lieu sau khi giai ma Base64
+    int kichThuocToiDa = (doDaiChuoi * 3) / 4 + 4;
+    unsigned char* boDem = new unsigned char[kichThuocToiDa];
+    int soByte = 0;
+
+    unsigned int nhom4 = 0;
+    int demKyTu = 0;
+
+    for (int i = viTriBatDau; i < (int)duLieuBase64.length(); i++) {
+        char c = duLieuBase64[i];
+        if (c == '=' || c == '\r' || c == '\n' || c == ' ' || c == '\t') {
+            continue;
+        }
+        int gt = layGiaTriBase64(c);
+        if (gt < 0) {
+            continue;
+        }
+        nhom4 = (nhom4 << 6) | (unsigned int)gt;
+        demKyTu++;
+        if (demKyTu == 4) {
+            boDem[soByte++] = (unsigned char)((nhom4 >> 16) & 0xFF);
+            boDem[soByte++] = (unsigned char)((nhom4 >> 8) & 0xFF);
+            boDem[soByte++] = (unsigned char)(nhom4 & 0xFF);
+            nhom4 = 0;
+            demKyTu = 0;
+        }
+    }
+
+    // Xu ly cac ky tu du cuoi cung (khi co padding '=')
+    if (demKyTu == 2) {
+        boDem[soByte++] = (unsigned char)((nhom4 >> 4) & 0xFF);
+    } else if (demKyTu == 3) {
+        boDem[soByte++] = (unsigned char)((nhom4 >> 10) & 0xFF);
+        boDem[soByte++] = (unsigned char)((nhom4 >> 2) & 0xFF);
+    }
+
+    if (soByte <= 0) {
+        delete[] boDem;
+        throw ValidationException("Khong the giai ma du lieu anh!", "BookService");
+    }
+
+    // Tach phan ten va phan mo rong cua file de tu dong them hau to _1, _2... neu bi trung ten
+    string phanTen = tenFileSach;
+    string phanDuoi = "";
+    int viTriChamCuoi = -1;
+    for (int i = (int)tenFileSach.length() - 1; i >= 0; i--) {
+        if (tenFileSach[i] == '.') {
+            viTriChamCuoi = i;
+            break;
+        }
+    }
+    if (viTriChamCuoi > 0) {
+        phanTen = tenFileSach.substr(0, viTriChamCuoi);
+        phanDuoi = tenFileSach.substr(viTriChamCuoi);
+    }
+
+    // Kiem tra trung ten file qua BookRepository (DAL); neu trung thi tu dong doi ten tang dan
+    string duongDanLuu = "data/images/" + loaiAnh + "/" + tenFileSach;
+    int chiSoTrung = 1;
+    while (bookRepo->imageFileExists(duongDanLuu)) {
+        duongDanLuu = "data/images/" + loaiAnh + "/" + phanTen + "_" + to_string(chiSoTrung) + phanDuoi;
+        chiSoTrung++;
+    }
+
+    try {
+        bookRepo->saveImageFile(duongDanLuu, boDem, soByte);
+    } catch (...) {
+        delete[] boDem;
+        throw;
+    }
+
+    delete[] boDem;
+
+    if (logger != nullptr) {
+        logger->logInfo("BookService", "Da luu file anh sach vao kho: " + duongDanLuu);
+    }
+
+    return duongDanLuu;
+}
+
+// 13. Doc file anh bia / anh gay tu BookRepository va ma hoa sang Base64
+bool BookService::readBookImageBase64(const string& duongDanFile, string& outBase64) const {
+    outBase64 = "";
+    if (duongDanFile.find("data/images/") != 0 || duongDanFile.find("..") != string::npos) {
+        return false;
+    }
+
+    unsigned char* buffer = nullptr;
+    int len = 0;
+    if (!bookRepo->readImageFile(duongDanFile, buffer, len) || buffer == nullptr || len <= 0) {
+        return false;
+    }
+
+    static const char B64_TABLE[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    outBase64.reserve(((len + 2) / 3) * 4);
+    int i = 0;
+    while (i < len) {
+        unsigned int octetA = i < len ? buffer[i++] : 0;
+        unsigned int octetB = i < len ? buffer[i++] : 0;
+        unsigned int octetC = i < len ? buffer[i++] : 0;
+
+        unsigned int triple = (octetA << 16) + (octetB << 8) + octetC;
+
+        outBase64 += B64_TABLE[(triple >> 18) & 0x3F];
+        outBase64 += B64_TABLE[(triple >> 12) & 0x3F];
+        outBase64 += (i > len + 1) ? '=' : B64_TABLE[(triple >> 6) & 0x3F];
+        outBase64 += (i > len) ? '=' : B64_TABLE[triple & 0x3F];
+    }
+
+    int mod = len % 3;
+    if (mod == 1 && outBase64.length() >= 2) {
+        outBase64[outBase64.length() - 1] = '=';
+        outBase64[outBase64.length() - 2] = '=';
+    } else if (mod == 2 && outBase64.length() >= 1) {
+        outBase64[outBase64.length() - 1] = '=';
+    }
+
+    delete[] buffer;
+    return true;
+}

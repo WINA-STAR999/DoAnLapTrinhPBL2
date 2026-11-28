@@ -178,7 +178,7 @@ export default function BookListSection({
         {/* Luoi danh sach sach (5 cot tren Desktop) */}
         {isLoading ? (
           <div className="empty-books-state">
-            <p>Đang tải dữ liệu kho sách từ tầng nghiệp vụ C++ BLL...</p>
+            <p>Đang tải danh mục kho sách...</p>
           </div>
         ) : visibleBooks.length === 0 ? (
           <div className="empty-books-state">

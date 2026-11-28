@@ -1,5 +1,28 @@
-import React, { useEffect, useState } from 'react';
-import { getDisplayGenre, getDisplayTitle } from '../utils/bookArtGenerator.js';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  getDisplayGenre,
+  getDisplayTitle,
+  resolveBookImageUrl,
+} from '../utils/bookArtGenerator.js';
+
+const DEFAULT_COVER_PATH = 'data/images/covers/default_cover.png';
+const DEFAULT_SPINE_PATH = 'data/images/spines/default_spine.png';
+
+function extractFileName(filePath, fallbackName) {
+  const cleaned = String(filePath || '').trim().replace(/\\/g, '/');
+  if (!cleaned) return fallbackName;
+  const parts = cleaned.split('/');
+  return parts[parts.length - 1] || fallbackName;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Không thể đọc file ảnh đã chọn!'));
+    reader.readAsDataURL(file);
+  });
+}
 
 function getTodayDDMMYYYY() {
   const d = new Date();
@@ -30,6 +53,27 @@ function getNextUserCode(users = [], role = 'READER') {
     }
   }
   return `${prefix}${String(maxId + 1).padStart(3, '0')}`;
+}
+
+function formatAdminHistoryAction(loai) {
+  switch (loai) {
+    case 'MUON_SACH':
+      return 'Mượn sách';
+    case 'TRA_SACH_DUNG_HAN':
+      return 'Trả sách đúng hạn';
+    case 'TRA_SACH_TRE':
+      return 'Trả sách quá hạn';
+    case 'THEM_SACH':
+      return 'Thêm sách';
+    case 'SUA_SACH':
+      return 'Cập nhật sách';
+    case 'XOA_SACH':
+      return 'Xóa sách';
+    case 'UNDO_SACH':
+      return 'Hoàn tác kho sách';
+    default:
+      return loai;
+  }
 }
 
 export default function AdminPortalModal({
@@ -77,9 +121,13 @@ export default function AdminPortalModal({
     tongTienPhat: 0,
   });
 
-  // Form SCR-A1: Them / Sua sach
+  // Form SCR-A1: Them / Sua sach + File anh bia / anh gay duoc chon tu hop thoai
   const [editingBook, setEditingBook] = useState(false);
   const [bookForm, setBookForm] = useState(() => createDefaultBookForm(books));
+  const [pendingCover, setPendingCover] = useState(null); // { fileName, dataUrl }
+  const [pendingSpine, setPendingSpine] = useState(null); // { fileName, dataUrl }
+  const coverInputRef = useRef(null);
+  const spineInputRef = useRef(null);
 
   // Form SCR-A2: Them / Sua doc gia
   const [editingUser, setEditingUser] = useState(false);
@@ -114,6 +162,10 @@ export default function AdminPortalModal({
     if (isOpen && editBookRequest) {
       setActiveTab('books');
       setEditingBook(true);
+      setPendingCover(null);
+      setPendingSpine(null);
+      if (coverInputRef.current) coverInputRef.current.value = '';
+      if (spineInputRef.current) spineInputRef.current.value = '';
       setBookForm({
         maSach: editBookRequest.maSach,
         tenSach: editBookRequest.tenSach,
@@ -123,8 +175,8 @@ export default function AdminPortalModal({
         tongSoLuong: editBookRequest.tongSoLuong,
         soLuongHienCo: editBookRequest.soLuongHienCo,
         viTri: editBookRequest.viTri,
-        anhBia: editBookRequest.anhBia || 'data/images/covers/default_cover.png',
-        anhGay: editBookRequest.anhGay || 'data/images/spines/default_spine.png',
+        anhBia: editBookRequest.anhBia || DEFAULT_COVER_PATH,
+        anhGay: editBookRequest.anhGay || DEFAULT_SPINE_PATH,
       });
       if (onClearEditBookRequest) {
         onClearEditBookRequest();
@@ -194,7 +246,7 @@ export default function AdminPortalModal({
       if (data.ok && data.type === 'USER' && data.user) {
         setLookedUpUser(data.user);
         showToast(
-          `Đã tìm thấy người dùng ${data.user.maND} — ${data.user.hoTen} (${data.user.vaiTro})`,
+          `Đã tìm thấy tài khoản ${data.user.maND} — ${data.user.hoTen} (${data.user.vaiTro === 'ADMIN' ? 'Thủ thư' : 'Độc giả'})`,
           'success'
         );
       } else {
@@ -207,17 +259,73 @@ export default function AdminPortalModal({
   };
 
   // === SCR-A1: KHO SACH & HOAN TAC ===
+  const handlePickImageFile = async (kind, e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      if (kind === 'covers') {
+        setPendingCover({ fileName: file.name, dataUrl });
+      } else {
+        setPendingSpine({ fileName: file.name, dataUrl });
+      }
+    } catch (err) {
+      showToast(err.message || 'Không thể đọc file ảnh!', 'danger');
+    }
+  };
+
+  const handleResetDefaultImage = (kind) => {
+    if (kind === 'covers') {
+      setPendingCover(null);
+      if (coverInputRef.current) coverInputRef.current.value = '';
+      setBookForm((prev) => ({ ...prev, anhBia: DEFAULT_COVER_PATH }));
+    } else {
+      setPendingSpine(null);
+      if (spineInputRef.current) spineInputRef.current.value = '';
+      setBookForm((prev) => ({ ...prev, anhGay: DEFAULT_SPINE_PATH }));
+    }
+  };
+
+  const uploadImageThroughLayers = async (kind, pendingObj) => {
+    const res = await fetch('/api/book/upload-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind,
+        fileName: pendingObj.fileName,
+        dataBase64: pendingObj.dataUrl,
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok || !data.path) {
+      throw new Error(data.error || 'Không thể lưu file ảnh vào kho dữ liệu!');
+    }
+    return data.path;
+  };
+
   const handleBookSubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
     try {
+      let finalAnhBia = bookForm.anhBia || DEFAULT_COVER_PATH;
+      let finalAnhGay = bookForm.anhGay || DEFAULT_SPINE_PATH;
+
+      if (pendingCover) {
+        finalAnhBia = await uploadImageThroughLayers('covers', pendingCover);
+      }
+      if (pendingSpine) {
+        finalAnhGay = await uploadImageThroughLayers('spines', pendingSpine);
+      }
+
       const endpoint = editingBook ? '/api/book/update' : '/api/book/add';
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...bookForm,
+          anhBia: finalAnhBia,
+          anhGay: finalAnhGay,
           maSach: bookForm.maSach.trim().toUpperCase(),
           viTri: bookForm.viTri.trim().toUpperCase(),
           namXB: Number(bookForm.namXB),
@@ -232,8 +340,14 @@ export default function AdminPortalModal({
       }
       showToast(data.message, 'success');
       setEditingBook(false);
+      setPendingCover(null);
+      setPendingSpine(null);
+      if (coverInputRef.current) coverInputRef.current.value = '';
+      if (spineInputRef.current) spineInputRef.current.value = '';
       setBookForm(createDefaultBookForm(books));
       await onRefreshState();
+    } catch (err) {
+      showToast(err.message || 'Lỗi tải ảnh sách!', 'danger');
     } finally {
       setBusy(false);
     }
@@ -241,6 +355,10 @@ export default function AdminPortalModal({
 
   const handleEditBookClick = (b) => {
     setEditingBook(true);
+    setPendingCover(null);
+    setPendingSpine(null);
+    if (coverInputRef.current) coverInputRef.current.value = '';
+    if (spineInputRef.current) spineInputRef.current.value = '';
     setBookForm({
       maSach: b.maSach,
       tenSach: b.tenSach,
@@ -250,8 +368,8 @@ export default function AdminPortalModal({
       tongSoLuong: b.tongSoLuong,
       soLuongHienCo: b.soLuongHienCo,
       viTri: b.viTri,
-      anhBia: b.anhBia || 'data/images/covers/default_cover.png',
-      anhGay: b.anhGay || 'data/images/spines/default_spine.png',
+      anhBia: b.anhBia || DEFAULT_COVER_PATH,
+      anhGay: b.anhGay || DEFAULT_SPINE_PATH,
     });
   };
 
@@ -281,12 +399,12 @@ export default function AdminPortalModal({
 
   const handleUndoBook = async () => {
     if (!config?.undoCount || config.undoCount <= 0) {
-      showToast('Không có thao tác nào trong Undo Stack để hoàn tác!', 'warning');
+      showToast('Không có thao tác nào để hoàn tác!', 'warning');
       return;
     }
     if (
       !window.confirm(
-        `Hiện có ${config.undoCount} hành động có thể Undo. Bạn có chắc chắn muốn hoàn tác thao tác gần nhất không?`
+        `Hiện có ${config.undoCount} thao tác có thể hoàn tác. Bạn có chắc chắn muốn hoàn tác thao tác gần nhất không?`
       )
     ) {
       return;
@@ -468,28 +586,28 @@ export default function AdminPortalModal({
               className={`ws-tab-btn ${activeTab === 'books' ? 'active' : ''}`}
               onClick={() => setActiveTab('books')}
             >
-              1. Kho sách ({books.length})
+              Kho sách ({books.length})
             </button>
             <button
               type="button"
               className={`ws-tab-btn ${activeTab === 'readers' ? 'active' : ''}`}
               onClick={() => setActiveTab('readers')}
             >
-              2. Độc giả &amp; Phí phạt ({users.length})
+              Độc giả &amp; Phí phạt ({users.length})
             </button>
             <button
               type="button"
               className={`ws-tab-btn ${activeTab === 'borrows' ? 'active' : ''}`}
               onClick={() => setActiveTab('borrows')}
             >
-              3. Mượn/Trả &amp; Hàng đợi ({activeTransactions.length})
+              Mượn/Trả &amp; Hàng đợi ({activeTransactions.length})
             </button>
             <button
               type="button"
               className={`ws-tab-btn ${activeTab === 'system' ? 'active' : ''}`}
               onClick={() => setActiveTab('system')}
             >
-              4. Nhật ký &amp; Cấu hình
+              Nhật ký &amp; Cấu hình
             </button>
           </div>
 
@@ -509,11 +627,11 @@ export default function AdminPortalModal({
                     type="button"
                     className="ws-action-btn"
                     onClick={() => onToggleReverseTraversal && onToggleReverseTraversal()}
-                    title="Duyệt DoublyLinkedList từ Head -> Next hoặc từ Tail -> Prev trong C++"
+                    title="Đảo ngược thứ tự hiển thị danh sách sách"
                   >
                     {reverseTraversal
-                      ? 'Chiều duyệt C++: Cuối → Đầu (Tail → Prev)'
-                      : 'Chiều duyệt C++: Đầu → Cuối (Head → Next)'}
+                      ? 'Thứ tự hiển thị: Cuối → Đầu'
+                      : 'Thứ tự hiển thị: Đầu → Cuối'}
                   </button>
                 </div>
 
@@ -635,28 +753,140 @@ export default function AdminPortalModal({
                 </div>
 
                 <div className="ws-form-row">
-                  <label className="form-field flex-2">
-                    <span>Đường dẫn ảnh bìa</span>
+                  <div className="form-field flex-2">
+                    <span>Ảnh bìa sách</span>
                     <input
-                      type="text"
-                      value={bookForm.anhBia || ''}
-                      onChange={(e) =>
-                        setBookForm({ ...bookForm, anhBia: e.target.value })
-                      }
-                      placeholder="data/images/covers/default_cover.png"
+                      ref={coverInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      style={{ display: 'none' }}
+                      onChange={(e) => handlePickImageFile('covers', e)}
                     />
-                  </label>
-                  <label className="form-field flex-2">
-                    <span>Đường dẫn ảnh gáy</span>
+                    <div className="ws-file-picker">
+                      <img
+                        src={
+                          pendingCover
+                            ? pendingCover.dataUrl
+                            : resolveBookImageUrl(bookForm.anhBia, `/${DEFAULT_COVER_PATH}`)
+                        }
+                        alt="Xem trước ảnh bìa"
+                        className="ws-file-thumb cover-thumb"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = `/${DEFAULT_COVER_PATH}`;
+                        }}
+                      />
+                      <div className="ws-file-meta">
+                        <span
+                          className="ws-file-name"
+                          title={
+                            pendingCover
+                              ? pendingCover.fileName
+                              : bookForm.anhBia || DEFAULT_COVER_PATH
+                          }
+                        >
+                          {pendingCover
+                            ? pendingCover.fileName
+                            : extractFileName(bookForm.anhBia, 'default_cover.png')}
+                        </span>
+                        <small className="ws-file-hint">
+                          {pendingCover
+                            ? 'Sẽ lưu vào data/images/covers/'
+                            : bookForm.anhBia === DEFAULT_COVER_PATH
+                            ? 'Đang dùng ảnh bìa mặc định'
+                            : 'Đang lưu trong kho ảnh dự án'}
+                        </small>
+                      </div>
+                      <div className="ws-file-actions">
+                        <button
+                          type="button"
+                          className="ws-action-btn"
+                          onClick={() => coverInputRef.current?.click()}
+                        >
+                          Chọn ảnh...
+                        </button>
+                        {(pendingCover ||
+                          (bookForm.anhBia && bookForm.anhBia !== DEFAULT_COVER_PATH)) && (
+                          <button
+                            type="button"
+                            className="ws-action-btn"
+                            title="Khôi phục về ảnh bìa mặc định"
+                            onClick={() => handleResetDefaultImage('covers')}
+                          >
+                            Mặc định
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="form-field flex-2">
+                    <span>Ảnh gáy sách</span>
                     <input
-                      type="text"
-                      value={bookForm.anhGay || ''}
-                      onChange={(e) =>
-                        setBookForm({ ...bookForm, anhGay: e.target.value })
-                      }
-                      placeholder="data/images/spines/default_spine.png"
+                      ref={spineInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      style={{ display: 'none' }}
+                      onChange={(e) => handlePickImageFile('spines', e)}
                     />
-                  </label>
+                    <div className="ws-file-picker">
+                      <img
+                        src={
+                          pendingSpine
+                            ? pendingSpine.dataUrl
+                            : resolveBookImageUrl(bookForm.anhGay, `/${DEFAULT_SPINE_PATH}`)
+                        }
+                        alt="Xem trước ảnh gáy"
+                        className="ws-file-thumb spine-thumb"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = `/${DEFAULT_SPINE_PATH}`;
+                        }}
+                      />
+                      <div className="ws-file-meta">
+                        <span
+                          className="ws-file-name"
+                          title={
+                            pendingSpine
+                              ? pendingSpine.fileName
+                              : bookForm.anhGay || DEFAULT_SPINE_PATH
+                          }
+                        >
+                          {pendingSpine
+                            ? pendingSpine.fileName
+                            : extractFileName(bookForm.anhGay, 'default_spine.png')}
+                        </span>
+                        <small className="ws-file-hint">
+                          {pendingSpine
+                            ? 'Sẽ lưu vào data/images/spines/'
+                            : bookForm.anhGay === DEFAULT_SPINE_PATH
+                            ? 'Đang dùng ảnh gáy mặc định'
+                            : 'Đang lưu trong kho ảnh dự án'}
+                        </small>
+                      </div>
+                      <div className="ws-file-actions">
+                        <button
+                          type="button"
+                          className="ws-action-btn"
+                          onClick={() => spineInputRef.current?.click()}
+                        >
+                          Chọn ảnh...
+                        </button>
+                        {(pendingSpine ||
+                          (bookForm.anhGay && bookForm.anhGay !== DEFAULT_SPINE_PATH)) && (
+                          <button
+                            type="button"
+                            className="ws-action-btn"
+                            title="Khôi phục về ảnh gáy mặc định"
+                            onClick={() => handleResetDefaultImage('spines')}
+                          >
+                            Mặc định
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="ws-form-btns">
                     <button type="submit" className="primary-gold-btn" disabled={busy}>
                       {editingBook ? 'Lưu cập nhật' : '+ Thêm sách mới'}
@@ -667,6 +897,10 @@ export default function AdminPortalModal({
                         className="ws-action-btn"
                         onClick={() => {
                           setEditingBook(false);
+                          setPendingCover(null);
+                          setPendingSpine(null);
+                          if (coverInputRef.current) coverInputRef.current.value = '';
+                          if (spineInputRef.current) spineInputRef.current.value = '';
                           setBookForm(createDefaultBookForm(books));
                         }}
                       >
@@ -760,12 +994,12 @@ export default function AdminPortalModal({
                   <input
                     type="text"
                     className="ws-search-input"
-                    placeholder="Tra cứu Mã ND (HashTable O(1): VD RD001, AD001)..."
+                    placeholder="Tra cứu theo mã tài khoản (VD: RD001, AD001)..."
                     value={lookupUserCode}
                     onChange={(e) => setLookupUserCode(e.target.value)}
                   />
                   <button type="submit" className="ws-action-btn primary">
-                    Tra cứu O(1)
+                    Tra cứu
                   </button>
                   {lookedUpUser && (
                     <button
@@ -776,7 +1010,7 @@ export default function AdminPortalModal({
                         setLookupUserCode('');
                       }}
                     >
-                      Đóng KQ
+                      Đóng
                     </button>
                   )}
                 </form>
@@ -786,10 +1020,10 @@ export default function AdminPortalModal({
                 <div className="active-borrow-notice">
                   <div>
                     <strong>
-                      Kết quả tra cứu HashTable O(1): {lookedUpUser.maND} — {lookedUpUser.hoTen}
+                      Kết quả tra cứu: {lookedUpUser.maND} — {lookedUpUser.hoTen}
                     </strong>
                     <span>
-                      Số ĐT: {lookedUpUser.soDienThoai} · Vai trò: {lookedUpUser.vaiTro} ·{' '}
+                      Số ĐT: {lookedUpUser.soDienThoai} · Vai trò: {lookedUpUser.vaiTro === 'ADMIN' ? 'Thủ thư' : 'Độc giả'} ·{' '}
                       {lookedUpUser.vaiTro === 'ADMIN'
                         ? `Ca trực: ${lookedUpUser.caTruc}`
                         : `Tiền phạt nợ: ${(lookedUpUser.tongTienPhat || 0).toLocaleString('vi-VN')}đ`}
@@ -1197,7 +1431,7 @@ export default function AdminPortalModal({
                             <td className="mono-cell">{t.maSach}</td>
                             <td>{t.ngayMuon}</td>
                             <td>{t.hanTra}</td>
-                            <td>{t.ngayTraThucTe}</td>
+                            <td>{t.ngayTraThucTe === 'CHUA_TRA' ? 'Chưa trả' : t.ngayTraThucTe}</td>
                             <td>
                               <span
                                 className={`stock-status-pill ${
@@ -1206,7 +1440,7 @@ export default function AdminPortalModal({
                                     : 'stock-available'
                                 }`}
                               >
-                                {t.trangThai}
+                                {t.trangThai === 'DANG_MUON' ? 'Đang mượn' : 'Đã trả'}
                               </span>
                             </td>
                             <td>{(t.tienPhat || 0).toLocaleString('vi-VN')}đ</td>
@@ -1281,21 +1515,6 @@ export default function AdminPortalModal({
                         required
                       />
                     </label>
-                    <label className="form-field">
-                      <span>Kích thước Bảng băm (HASH_TABLE_SIZE)</span>
-                      <input
-                        type="number"
-                        min="11"
-                        value={cfgForm.hashTableSize}
-                        onChange={(e) =>
-                          setCfgForm({
-                            ...cfgForm,
-                            hashTableSize: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </label>
                   </div>
 
                   <button type="submit" className="primary-gold-btn">
@@ -1347,7 +1566,7 @@ export default function AdminPortalModal({
                       {historyStack.map((h) => (
                         <tr key={h.maLog}>
                           <td className="mono-cell">{h.maLog}</td>
-                          <td>{h.loaiGiaoDich}</td>
+                          <td>{formatAdminHistoryAction(h.loaiGiaoDich)}</td>
                           <td className="mono-cell">{h.maSach}</td>
                           <td>{h.maDocGia}</td>
                           <td>{h.ngayThucHien}</td>

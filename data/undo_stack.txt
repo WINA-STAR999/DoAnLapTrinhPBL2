@@ -1,0 +1,2 @@
+0|BK026|Sách test|Sách test|Cong Nghe Phan Mem|2024|10|10|A1-T1|data/images/covers/default_cover_1.png|data/images/spines/default_spine_1.png|0|BK026|Sách test|Sách test|Cong Nghe Phan Mem|2024|10|10|A1-T1|data/images/covers/default_cover_1.png|data/images/spines/default_spine_1.png|0
+1|BK026|Sách test|Sách test|Cong Nghe Phan Mem|2024|10|10|A1-T1|data/images/covers/default_cover_1.png|data/images/spines/default_spine_1.png|0|BK026|Sách|Sách|Cong Nghe Phan Mem|2024|10|10|A1-T1|data/images/covers/default_cover_1.png|data/images/spines/default_spine_1.png|0

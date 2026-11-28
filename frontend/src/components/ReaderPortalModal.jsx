@@ -380,7 +380,7 @@ export default function ReaderPortalModal({
                 {currentUser.tongTienPhat > 0 ? (
                   <div className="active-borrow-notice queued">
                     <div>
-                      <strong>[CHÚ Ý] Bạn đang có khoản tiền phạt quá hạn chưa thanh toán!</strong>
+                      <strong>Bạn đang có khoản tiền phạt quá hạn chưa thanh toán</strong>
                       <span>
                         Vui lòng mang tiền đến quầy Thủ thư để thanh toán sớm nhất có thể để tiếp tục được mượn sách.
                       </span>
@@ -389,7 +389,7 @@ export default function ReaderPortalModal({
                 ) : (
                   <div className="active-borrow-notice">
                     <div>
-                      <strong>[OK] Bạn không có bất kỳ khoản nợ tiền phạt nào.</strong>
+                      <strong>Bạn không có khoản nợ tiền phạt nào.</strong>
                       <span>Xin cảm ơn bạn đã tuân thủ đúng hạn trả sách của thư viện!</span>
                     </div>
                   </div>

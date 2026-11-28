@@ -22,3 +22,4 @@ BK022|Light in the Storm|Leon Vasari|Tâm Lý|2021|15|12|A3-T3|data/images/cover
 BK023|The Long Tide|Leon Vasari|Phiêu Lưu|2024|14|10|A4-T1|data/images/covers/BK023.png|data/images/spines/BK023.png|77
 BK024|A Quiet War|Leon Vasari|Chiến Tranh|2020|10|6|A4-T2|data/images/covers/BK024.png|data/images/spines/BK024.png|54
 BK025|Red Door|Leon Vasari|Kinh Dị|2023|12|9|A4-T3|data/images/covers/BK025.png|data/images/spines/BK025.png|88
+BK026|S�ch|S�ch|Cong Nghe Phan Mem|2024|10|10|A1-T1|data/images/covers/default_cover_1.png|data/images/spines/default_spine_1.png|0

@@ -30,67 +30,6 @@ static string toUpperAscii(const string& s) {
     return kq;
 }
 
-// Doc file anh nhi phan trong thu muc data/images/ va ma hoa sang Base64 de truyen qua stdout
-static bool encodeBase64File(const string& relPath, string& outBase64) {
-    // Chi cho phep doc file ben trong thu muc data/images/ va chan ky tu ".."
-    if (relPath.find("data/images/") != 0 || relPath.find("..") != string::npos) {
-        return false;
-    }
-
-    ifstream file(relPath.c_str(), ios::binary | ios::ate);
-    if (!file.is_open()) {
-        return false;
-    }
-
-    streamsize size = file.tellg();
-    if (size <= 0) {
-        file.close();
-        return false;
-    }
-
-    file.seekg(0, ios::beg);
-    unsigned char* buffer = new unsigned char[(int)size];
-    if (!file.read((char*)buffer, size)) {
-        delete[] buffer;
-        file.close();
-        return false;
-    }
-    file.close();
-
-    static const char B64_TABLE[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    int len = (int)size;
-    outBase64 = "";
-    outBase64.reserve(((len + 2) / 3) * 4);
-
-    int i = 0;
-    while (i < len) {
-        unsigned int octetA = i < len ? buffer[i++] : 0;
-        unsigned int octetB = i < len ? buffer[i++] : 0;
-        unsigned int octetC = i < len ? buffer[i++] : 0;
-
-        unsigned int triple = (octetA << 16) + (octetB << 8) + octetC;
-
-        outBase64 += B64_TABLE[(triple >> 18) & 0x3F];
-        outBase64 += B64_TABLE[(triple >> 12) & 0x3F];
-        outBase64 += (i > len + 1) ? '=' : B64_TABLE[(triple >> 6) & 0x3F];
-        outBase64 += (i > len) ? '=' : B64_TABLE[triple & 0x3F];
-    }
-
-    // Chinh lai ky tu padding '=' o cuoi chuoi theo so du chia 3
-    int mod = len % 3;
-    if (mod == 1 && outBase64.length() >= 2) {
-        outBase64[outBase64.length() - 1] = '=';
-        outBase64[outBase64.length() - 2] = '=';
-    } else if (mod == 2 && outBase64.length() >= 1) {
-        outBase64[outBase64.length() - 1] = '=';
-    }
-
-    delete[] buffer;
-    return true;
-}
-
 // Ham xu ly cac lenh goi tu Web Bridge (--api) THONG QUA TANG NGHIEP VU BLL
 // Moi thao tac deu goi qua BookService, ReaderService, BorrowService
 int handleApiCommand(int argc, char* argv[],
@@ -566,7 +505,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 19. Doc file anh bia / anh gay tu data/images/ va tra ve chuoi Base64
+        // 19. Doc file anh bia / anh gay qua BookService::readBookImageBase64 -> BookRepository::readImageFile
         if (action == "get-image") {
             if (argc < 4) {
                 cout << "ERR|Thieu duong dan file anh!\n";
@@ -574,11 +513,30 @@ int handleApiCommand(int argc, char* argv[],
             }
             string relPath = argv[3];
             string b64 = "";
-            if (!encodeBase64File(relPath, b64)) {
+            if (!bookService.readBookImageBase64(relPath, b64)) {
                 cout << "ERR|Khong the doc file anh: " << relPath << "\n";
                 return 1;
             }
             cout << "OK|IMAGE_B64|" << b64 << "\n";
+            return 0;
+        }
+
+        // 20. Luu file anh bia / anh gay qua BookService::saveBookImage -> BookRepository::saveImageFile
+        // Du lieu Base64 cua anh duoc doc tu luong nhap chuan (stdin) de ho tro file dung luong lon
+        if (action == "save-book-image") {
+            if (argc < 5) {
+                cout << "ERR|Thieu loai anh hoac ten file anh!\n";
+                return 1;
+            }
+            string loaiAnh = argv[3];
+            string tenFile = argv[4];
+            string base64Data = "";
+            string dong;
+            while (getline(cin, dong)) {
+                base64Data += dong;
+            }
+            string savedPath = bookService.saveBookImage(loaiAnh, tenFile, base64Data);
+            cout << "OK|IMAGE_SAVED|" << savedPath << "\n";
             return 0;
         }
 
