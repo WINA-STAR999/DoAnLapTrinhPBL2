@@ -33,8 +33,7 @@ export default function FooterSection({ config, onScrollTop }) {
           <div className="policy-text">
             <strong>Quy định Mượn/Trả &amp; Giờ phục vụ Thư viện</strong>
             <span>
-              Thời hạn mượn tối đa <b>{config?.maxBorrowDays || 14} ngày</b> · Phí quá hạn{' '}
-              <b>{(config?.finePerDay || 5000).toLocaleString('vi-VN')}đ/ngày</b> · Ca Sáng{' '}
+              Thời hạn mượn tối đa <b>{config?.maxBorrowDays || 14} ngày</b> · Ca Sáng{' '}
               <b>07:30–11:30</b> · Ca Chiều <b>13:30–17:30</b>
             </span>
           </div>

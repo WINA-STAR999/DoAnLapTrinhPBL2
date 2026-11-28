@@ -61,12 +61,6 @@ void ReaderRepository::update(NguoiDung* const& user) {
             if (ttExisting != nullptr && ttUser != nullptr) {
                 ttExisting->setCaTruc(ttUser->getCaTruc());
             }
-        } else if (existing->layVaiTro() == "READER" && user->layVaiTro() == "READER") {
-            DocGia* dgExisting = dynamic_cast<DocGia*>(existing);
-            DocGia* dgUser = dynamic_cast<DocGia*>(user);
-            if (dgExisting != nullptr && dgUser != nullptr) {
-                dgExisting->setTongTienPhat(dgUser->getTongTienPhat());
-            }
         }
     }
 

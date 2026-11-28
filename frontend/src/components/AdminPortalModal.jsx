@@ -118,7 +118,6 @@ export default function AdminPortalModal({
     soDienThoai: '0912345678',
     matKhau: 'pass123',
     caTruc: 'Ca Sang',
-    tongTienPhat: 0,
   });
 
   // Form SCR-A1: Them / Sua sach + File anh bia / anh gay duoc chon tu hop thoai
@@ -141,9 +140,8 @@ export default function AdminPortalModal({
   });
   const [customReturnDate, setCustomReturnDate] = useState(getTodayDDMMYYYY());
 
-  // Form SCR-A4: Cau hinh & Log (Day du 5 tham so theo AppInterface.cpp)
+  // Form SCR-A4: Cau hinh & Log
   const [cfgForm, setCfgForm] = useState({
-    finePerDay: config?.finePerDay ?? 5000,
     maxBorrowDays: config?.maxBorrowDays ?? 14,
     hashTableSize: config?.hashTableSize ?? 101,
     minYear: config?.minYear ?? 1900,
@@ -203,7 +201,6 @@ export default function AdminPortalModal({
   useEffect(() => {
     if (config) {
       setCfgForm({
-        finePerDay: config.finePerDay ?? 5000,
         maxBorrowDays: config.maxBorrowDays ?? 14,
         hashTableSize: config.hashTableSize ?? 101,
         minYear: config.minYear ?? 1900,
@@ -419,7 +416,7 @@ export default function AdminPortalModal({
     await onRefreshState();
   };
 
-  // === SCR-A2: DOC GIA & PHI PHAT ===
+  // === SCR-A2: QUAN LY DOC GIA ===
   const handleUserSubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -446,32 +443,6 @@ export default function AdminPortalModal({
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleClearFine = async (u) => {
-    if (!u.tongTienPhat || u.tongTienPhat <= 0) return;
-    const rawAmount = window.prompt(
-      `Nhập số tiền phí phạt cần thu cho độc giả ${u.hoTen} (${u.maND}) — Nợ hiện tại: ${u.tongTienPhat.toLocaleString('vi-VN')}đ:`,
-      String(u.tongTienPhat)
-    );
-    if (rawAmount === null) return;
-    const amount = Number(rawAmount.trim());
-    if (Number.isNaN(amount) || amount <= 0) {
-      showToast('Số tiền thanh toán phải lớn hơn 0đ!', 'warning');
-      return;
-    }
-    const res = await fetch('/api/reader/clear-fine', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ maDocGia: u.maND, amount }),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      showToast(data.error || 'Không thể thanh toán phí phạt!', 'danger');
-      return;
-    }
-    showToast(data.message, 'success');
-    await onRefreshState();
   };
 
   const handleDeleteUser = async (maND) => {
@@ -526,27 +497,8 @@ export default function AdminPortalModal({
       showToast(data.error || 'Không thể xử lý trả sách!', 'danger');
       return;
     }
-    showToast(data.message, data.tienPhat > 0 ? 'warning' : 'success');
+    showToast(data.message, data.soNgayTre > 0 ? 'warning' : 'success');
     await onRefreshState();
-  };
-
-  const handleChangeFineStrategy = async (strategy) => {
-    try {
-      const res = await fetch('/api/system/fine-strategy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ strategy }),
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        showToast(data.error || 'Không thể đổi phương thức tính phí!', 'danger');
-        return;
-      }
-      showToast(data.message, 'info');
-      await onRefreshState();
-    } catch (err) {
-      showToast(err.message || 'Lỗi kết nối khi đổi phương thức tính phí!', 'danger');
-    }
   };
 
   // === SCR-A4: CAU HINH & LOG ===
@@ -593,7 +545,7 @@ export default function AdminPortalModal({
               className={`ws-tab-btn ${activeTab === 'readers' ? 'active' : ''}`}
               onClick={() => setActiveTab('readers')}
             >
-              Độc giả &amp; Phí phạt ({users.length})
+              Độc giả &amp; Tài khoản ({users.length})
             </button>
             <button
               type="button"
@@ -982,7 +934,7 @@ export default function AdminPortalModal({
             </div>
           )}
 
-          {/* ================= PHAN HE 2: QUAN LY DOC GIA & PHI PHAT ================= */}
+          {/* ================= PHAN HE 2: QUAN LY DOC GIA ================= */}
           {activeTab === 'readers' && (
             <div className="ws-section-stack">
               <div className="ws-toolbar">
@@ -1023,10 +975,8 @@ export default function AdminPortalModal({
                       Kết quả tra cứu: {lookedUpUser.maND} — {lookedUpUser.hoTen}
                     </strong>
                     <span>
-                      Số ĐT: {lookedUpUser.soDienThoai} · Vai trò: {lookedUpUser.vaiTro === 'ADMIN' ? 'Thủ thư' : 'Độc giả'} ·{' '}
-                      {lookedUpUser.vaiTro === 'ADMIN'
-                        ? `Ca trực: ${lookedUpUser.caTruc}`
-                        : `Tiền phạt nợ: ${(lookedUpUser.tongTienPhat || 0).toLocaleString('vi-VN')}đ`}
+                      Số ĐT: {lookedUpUser.soDienThoai} · Vai trò: {lookedUpUser.vaiTro === 'ADMIN' ? 'Thủ thư' : 'Độc giả'}
+                      {lookedUpUser.vaiTro === 'ADMIN' ? ` · Ca trực: ${lookedUpUser.caTruc}` : ''}
                     </span>
                   </div>
                 </div>
@@ -1140,7 +1090,7 @@ export default function AdminPortalModal({
                       <th>Họ và tên</th>
                       <th>Số điện thoại</th>
                       <th>Vai trò</th>
-                      <th>Ca trực / Phí quá hạn</th>
+                      <th>Ca trực</th>
                       <th>Thao tác</th>
                     </tr>
                   </thead>
@@ -1158,29 +1108,10 @@ export default function AdminPortalModal({
                           </span>
                         </td>
                         <td>
-                          {u.vaiTro === 'ADMIN' ? (
-                            u.caTruc
-                          ) : u.tongTienPhat > 0 ? (
-                            <span className="stock-status-pill stock-out">
-                              Nợ phí: {u.tongTienPhat.toLocaleString('vi-VN')}đ
-                            </span>
-                          ) : (
-                            <span className="stock-status-pill stock-available">
-                              0đ
-                            </span>
-                          )}
+                          {u.vaiTro === 'ADMIN' ? u.caTruc : '—'}
                         </td>
                         <td>
                           <div className="ws-row-actions">
-                            {u.vaiTro === 'READER' && u.tongTienPhat > 0 && (
-                              <button
-                                type="button"
-                                className="ws-action-btn primary"
-                                onClick={() => handleClearFine(u)}
-                              >
-                                Thu phí phạt
-                              </button>
-                            )}
                             <button
                               type="button"
                               className="ws-action-btn"
@@ -1193,7 +1124,6 @@ export default function AdminPortalModal({
                                   soDienThoai: u.soDienThoai,
                                   matKhau: '',
                                   caTruc: u.caTruc || 'Ca Sang',
-                                  tongTienPhat: u.tongTienPhat || 0,
                                 });
                               }}
                             >
@@ -1288,9 +1218,9 @@ export default function AdminPortalModal({
                 </form>
 
                 <div className="ws-form-card">
-                  <h3>Cài đặt Xử lý Trả sách &amp; Biểu phí quá hạn</h3>
+                  <h3>Cài đặt Xử lý Trả sách</h3>
                   <p className="ws-form-desc">
-                    Chọn ngày trả thực tế để hệ thống tính số ngày quá hạn và tự động cấp sách cho người đầu tiên trong danh sách chờ.
+                    Chọn ngày trả thực tế để hệ thống kiểm tra hạn trả và tự động cấp sách cho người đầu tiên trong danh sách chờ.
                   </p>
 
                   <label className="form-field">
@@ -1302,30 +1232,6 @@ export default function AdminPortalModal({
                       placeholder="VD: 25/11/2026"
                     />
                   </label>
-
-                  <div className="form-field">
-                    <span>Phương thức tính phí quá hạn</span>
-                    <div className="ws-row-actions">
-                      <button
-                        type="button"
-                        className={`ws-action-btn ${
-                          config?.fineStrategy !== 'PROGRESSIVE' ? 'primary' : ''
-                        }`}
-                        onClick={() => handleChangeFineStrategy('STANDARD')}
-                      >
-                        Tiêu chuẩn ({(config?.finePerDay || 5000).toLocaleString('vi-VN')}đ/ngày)
-                      </button>
-                      <button
-                        type="button"
-                        className={`ws-action-btn ${
-                          config?.fineStrategy === 'PROGRESSIVE' ? 'primary' : ''
-                        }`}
-                        onClick={() => handleChangeFineStrategy('PROGRESSIVE')}
-                      >
-                        Lũy tiến (1.0x → 1.5x → 2.0x)
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -1420,7 +1326,6 @@ export default function AdminPortalModal({
                           <th>Hạn trả</th>
                           <th>Ngày trả thực tế</th>
                           <th>Trạng thái</th>
-                          <th>Tiền phạt</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1443,7 +1348,6 @@ export default function AdminPortalModal({
                                 {t.trangThai === 'DANG_MUON' ? 'Đang mượn' : 'Đã trả'}
                               </span>
                             </td>
-                            <td>{(t.tienPhat || 0).toLocaleString('vi-VN')}đ</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1461,21 +1365,10 @@ export default function AdminPortalModal({
                 <form className="ws-form-card" onSubmit={handleSaveConfig}>
                   <h3>Tham số Cấu hình Thư viện</h3>
                   <p className="ws-form-desc">
-                    Điều chỉnh hạn mượn và mức phí quá hạn, lưu trực tiếp vào hệ thống.
+                    Điều chỉnh hạn mượn và khoảng năm xuất bản hợp lệ, lưu trực tiếp vào hệ thống.
                   </p>
 
                   <div className="ws-form-row">
-                    <label className="form-field">
-                      <span>Phí quá hạn mỗi ngày (VNĐ)</span>
-                      <input
-                        type="number"
-                        value={cfgForm.finePerDay}
-                        onChange={(e) =>
-                          setCfgForm({ ...cfgForm, finePerDay: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
                     <label className="form-field">
                       <span>Số ngày mượn tối đa</span>
                       <input
@@ -1485,6 +1378,20 @@ export default function AdminPortalModal({
                           setCfgForm({
                             ...cfgForm,
                             maxBorrowDays: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </label>
+                    <label className="form-field">
+                      <span>Kích thước bảng băm (HashTable)</span>
+                      <input
+                        type="number"
+                        value={cfgForm.hashTableSize}
+                        onChange={(e) =>
+                          setCfgForm({
+                            ...cfgForm,
+                            hashTableSize: e.target.value,
                           })
                         }
                         required

@@ -16,14 +16,13 @@ private:
     string hanTra;          // Han tra sach du kien (DD/MM/YYYY)
     string ngayTraThucTe;   // Ngay tra sach thuc te (mac dinh "CHUA_TRA")
     string trangThai;       // Trang thai: "DANG_MUON" hoac "DA_TRA"
-    double tienPhat;        // So tien phat neu tra tre han
 
 public:
     GiaoDich(const string& mgd = "", const string& mdg = "", const string& ms = "",
              const string& nm = "", const string& ht = "", const string& nttt = "CHUA_TRA",
-             const string& tt = "DANG_MUON", double tp = 0.0);
+             const string& tt = "DANG_MUON");
 
-    // Xuat chuoi dinh dang luu file transactions.txt: maGD|maDocGia|maSach|ngayMuon|hanTra|ngayTraThucTe|trangThai|tienPhat
+    // Xuat chuoi dinh dang luu file transactions.txt: maGD|maDocGia|maSach|ngayMuon|hanTra|ngayTraThucTe|trangThai
     string serializeToFile() const;
 
     // Getter va Setter
@@ -47,9 +46,6 @@ public:
 
     string getTrangThai() const;
     void setTrangThai(const string& tt);
-
-    double getTienPhat() const;
-    void setTienPhat(double tp);
 };
 
 // 2. Cau truc YeuCauMuon dai dien cho mot yeu cau trong hang doi cho (Waitlist FIFO Queue)

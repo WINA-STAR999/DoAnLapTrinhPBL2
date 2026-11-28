@@ -11,7 +11,7 @@ const QUICK_ACCOUNTS = [
     maND: 'RD002',
     matKhau: 'pass123',
     label: 'RD002 · Lê Thị Mai',
-    role: 'Độc giả (Có phí phạt 15.000đ)',
+    role: 'Độc giả',
   },
   {
     maND: 'AD001',

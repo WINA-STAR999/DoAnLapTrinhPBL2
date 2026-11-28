@@ -81,15 +81,9 @@ void ReaderService::deleteReader(const string& maND) {
         throw EntityNotFoundException("Khong tim thay nguoi dung can xoa: " + maND, "ReaderService");
     }
 
-    // Rang buoc nghiep vu 1: Khong cho phep xoa doc gia dang co sach muon chua tra
+    // Rang buoc nghiep vu: Khong cho phep xoa doc gia dang co sach muon chua tra
     if (transRepo != nullptr && transRepo->hasActiveBorrowing(maND)) {
         throw BusinessRuleException("Khong the xoa doc gia dang co giao dich muon sach chua tra!", "ReaderService");
-    }
-
-    // Rang buoc nghiep vu 2: Khong cho phep xoa doc gia con no tien phat
-    DocGia* dg = dynamic_cast<DocGia*>(user);
-    if (dg != nullptr && dg->getTongTienPhat() > 0) {
-        throw BusinessRuleException("Khong the xoa doc gia con no tien phat chua thanh toan!", "ReaderService");
     }
 
     // Xoa khoi repository
@@ -161,49 +155,12 @@ void ReaderService::updateProfile(const string& maND, const string& newName, con
     }
 }
 
-// 7. Thanh toan / xoa tien phat cho doc gia
-void ReaderService::clearFine(const string& maDocGia, double amount) {
-    NguoiDung* user = readerRepo->findById(maDocGia);
-    if (user == nullptr) {
-        throw EntityNotFoundException("Khong tim thay doc gia voi ma: " + maDocGia, "ReaderService");
-    }
-
-    DocGia* dg = dynamic_cast<DocGia*>(user);
-    if (dg == nullptr) {
-        throw BusinessRuleException("Nguoi dung nay khong phai la doc gia!", "ReaderService");
-    }
-
-    // Tru tien phat da thanh toan
-    dg->thanhToanPhat(amount);
-    readerRepo->saveToFile();
-
-    // Ghi log
-    if (logger != nullptr) {
-        logger->logInfo("ReaderService", "Thanh toan tien phat: " + to_string((long long)amount) + " VND cho doc gia " + maDocGia);
-    }
-}
-
-// 8. Lay so tien phat hien tai cua doc gia
-double ReaderService::getFineAmount(const string& maDocGia) const {
-    NguoiDung* user = readerRepo->findById(maDocGia);
-    if (user == nullptr) {
-        throw EntityNotFoundException("Khong tim thay doc gia voi ma: " + maDocGia, "ReaderService");
-    }
-
-    DocGia* dg = dynamic_cast<DocGia*>(user);
-    if (dg == nullptr) {
-        return 0.0;
-    }
-
-    return dg->getTongTienPhat();
-}
-
-// 9. Tra cuu nguoi dung theo ma trong O(1)
+// 7. Tra cuu nguoi dung theo ma trong O(1)
 NguoiDung* ReaderService::getReaderById(const string& maND) const {
     return readerRepo->findById(maND);
 }
 
-// 10. Lay toan bo danh sach nguoi dung
+// 8. Lay toan bo danh sach nguoi dung
 DoublyLinkedList<NguoiDung*>& ReaderService::getAllUsers() {
     return readerRepo->getUserList();
 }

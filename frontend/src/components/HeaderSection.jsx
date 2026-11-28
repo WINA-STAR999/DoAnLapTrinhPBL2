@@ -223,10 +223,10 @@ export default function HeaderSection({
                     className="dropdown-item"
                     onClick={() => {
                       setAdminOpen(false);
-                      onOpenStage2Info('Quản lý Độc giả & Tiền phạt');
+                      onOpenStage2Info('Quản lý Độc giả & Tài khoản');
                     }}
                   >
-                    <span>Quản lý Độc giả &amp; Tiền phạt</span>
+                    <span>Quản lý Độc giả &amp; Tài khoản</span>
                   </button>
                   <button
                     type="button"
@@ -419,7 +419,7 @@ export default function HeaderSection({
                       <span className="user-role-badge">
                         {currentUser.vaiTro === 'ADMIN'
                           ? `THỦ THƯ · ${currentUser.caTruc}`
-                          : `ĐỘC GIẢ · Phạt: ${currentUser.tongTienPhat.toLocaleString('vi-VN')}đ`}
+                          : `ĐỘC GIẢ · ${currentUser.maND}`}
                       </span>
                     </div>
                     <div className="user-popover-actions">

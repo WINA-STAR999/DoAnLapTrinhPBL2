@@ -14,7 +14,7 @@
 using namespace std;
 
 // Lop ReaderService xu ly logic nghiep vu ve quan ly tai khoan va nguoi dung (ThuThu va DocGia)
-// Cung cap cac chuc nang: xac thuc dang nhap O(1), CRUD doc gia, quan ly tien phat, doi mat khau va cap nhat ho so
+// Cung cap cac chuc nang: xac thuc dang nhap O(1), CRUD doc gia, doi mat khau va cap nhat ho so
 class ReaderService {
 private:
     ReaderRepository* readerRepo;           // Kho du lieu nguoi dung (Constructor Injection)
@@ -41,7 +41,7 @@ public:
     // 3. Cap nhat thong tin nguoi dung da co
     void updateReader(NguoiDung* user);
 
-    // 4. Xoa nguoi dung (kiem tra rang buoc: khong cho xoa neu con sach dang muon hoac con no tien phat)
+    // 4. Xoa nguoi dung (kiem tra rang buoc: khong cho xoa neu con sach dang muon)
     void deleteReader(const string& maND);
 
     // 5. Thay doi mat khau nguoi dung
@@ -50,16 +50,10 @@ public:
     // 6. Cap nhat ho so ca nhan (ho ten, so dien thoai)
     void updateProfile(const string& maND, const string& newName, const string& newPhone);
 
-    // 7. Thanh toan / xoa tien phat cho doc gia
-    void clearFine(const string& maDocGia, double amount);
-
-    // 8. Lay so tien phat hien tai cua doc gia
-    double getFineAmount(const string& maDocGia) const;
-
-    // 9. Tra cuu nguoi dung theo ma trong O(1)
+    // 7. Tra cuu nguoi dung theo ma trong O(1)
     NguoiDung* getReaderById(const string& maND) const;
 
-    // 10. Lay danh sach toan bo nguoi dung trong he thong
+    // 8. Lay danh sach toan bo nguoi dung trong he thong
     DoublyLinkedList<NguoiDung*>& getAllUsers();
     const DoublyLinkedList<NguoiDung*>& getAllUsers() const;
 };

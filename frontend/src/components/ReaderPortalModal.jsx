@@ -163,7 +163,7 @@ export default function ReaderPortalModal({
               className={`ws-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
               onClick={() => setActiveTab('history')}
             >
-              Lịch sử &amp; Phí quá hạn
+              Lịch sử mượn trả
             </button>
             <button
               type="button"
@@ -201,13 +201,9 @@ export default function ReaderPortalModal({
               {activeBorrows.length} cuốn mượn · {myWaitItems.length} đặt chờ
             </strong>
           </div>
-          <div
-            className={`ws-stat-card ${
-              currentUser.tongTienPhat > 0 ? 'stat-danger' : 'stat-ok'
-            }`}
-          >
-            <span>Phí quá hạn chưa thanh toán</span>
-            <strong>{currentUser.tongTienPhat.toLocaleString('vi-VN')}đ</strong>
+          <div className="ws-stat-card stat-ok">
+            <span>Tổng lượt đã hoàn tất</span>
+            <strong>{returnedBorrows.length} phiếu trả</strong>
           </div>
         </div>
 
@@ -335,7 +331,6 @@ export default function ReaderPortalModal({
                           <th>Ngày mượn</th>
                           <th>Hạn trả</th>
                           <th>Ngày trả thực tế</th>
-                          <th>Phí quá hạn</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -350,11 +345,6 @@ export default function ReaderPortalModal({
                               <td>{t.ngayMuon}</td>
                               <td>{t.hanTra}</td>
                               <td>{t.ngayTraThucTe}</td>
-                              <td>
-                                {t.tienPhat > 0
-                                  ? `${t.tienPhat.toLocaleString('vi-VN')}đ`
-                                  : '0đ'}
-                              </td>
                             </tr>
                           );
                         })}
@@ -366,36 +356,9 @@ export default function ReaderPortalModal({
             </div>
           )}
 
-          {/* TAB 2: LICH SU & PHI QUA HAN */}
+          {/* TAB 2: LICH SU MUON TRA */}
           {activeTab === 'history' && (
             <div className="ws-section-stack">
-              <div className="ws-form-card">
-                <h3>Chi tiết tiền phạt quá hạn tích lũy</h3>
-                <p className="ws-form-desc">
-                  Độc giả: <strong>{currentUser.hoTen} ({currentUser.maND})</strong> · Tổng tiền phạt nợ hiện tại:{' '}
-                  <strong style={{ color: currentUser.tongTienPhat > 0 ? 'var(--status-danger)' : 'var(--status-ok)' }}>
-                    {currentUser.tongTienPhat.toLocaleString('vi-VN')}đ
-                  </strong>
-                </p>
-                {currentUser.tongTienPhat > 0 ? (
-                  <div className="active-borrow-notice queued">
-                    <div>
-                      <strong>Bạn đang có khoản tiền phạt quá hạn chưa thanh toán</strong>
-                      <span>
-                        Vui lòng mang tiền đến quầy Thủ thư để thanh toán sớm nhất có thể để tiếp tục được mượn sách.
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="active-borrow-notice">
-                    <div>
-                      <strong>Bạn không có khoản nợ tiền phạt nào.</strong>
-                      <span>Xin cảm ơn bạn đã tuân thủ đúng hạn trả sách của thư viện!</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
               <h3>Nhật ký mượn trả cá nhân ({myHistory.length})</h3>
               {myHistory.length === 0 ? (
                 <div className="ws-empty-box">

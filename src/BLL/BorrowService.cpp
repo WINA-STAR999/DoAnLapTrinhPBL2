@@ -26,12 +26,6 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
         throw BusinessRuleException("Doc gia dang muon cuon sach nay va chua tra!", "BorrowService");
     }
 
-    // Rang buoc: Kiem tra doc gia co dang no tien phat chua thanh toan hay khong
-    DocGia* dg = dynamic_cast<DocGia*>(user);
-    if (dg != nullptr && dg->getTongTienPhat() > 0.0) {
-        throw BusinessRuleException("Doc gia dang con no tien phat (" + to_string((long long)dg->getTongTienPhat()) + " VND), vui long thanh toan truoc khi muon sach!", "BorrowService");
-    }
-
     // 3. Kiem tra su ton tai cua sach trong O(1) qua bang bam
     Sach* sach = bookRepo->findById(maSach);
     if (sach == nullptr) {
@@ -51,7 +45,7 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
 
         // Sinh ma giao dich moi va them vao TransactionRepository
         string maGD = generateTransactionId();
-        GiaoDich gd(maGD, maDocGia, maSach, ngayMuon, hanTra, "CHUA_TRA", "DANG_MUON", 0.0);
+        GiaoDich gd(maGD, maDocGia, maSach, ngayMuon, hanTra, "CHUA_TRA", "DANG_MUON");
         transRepo->add(gd);
 
         // Day vao ngan xep LichSuGiaoDich (LIFO)
@@ -87,8 +81,8 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
 
 // Ham khoi tao nhan cac phu thuoc thong qua Constructor Dependency Injection
 BorrowService::BorrowService(BookRepository* bRepo, ReaderRepository* rRepo,
-                             TransactionRepository* tRepo, IFineStrategy* fStrategy, ILogger* log)
-    : bookRepo(bRepo), readerRepo(rRepo), transRepo(tRepo), fineStrategy(fStrategy), logger(log) {}
+                             TransactionRepository* tRepo, ILogger* log)
+    : bookRepo(bRepo), readerRepo(rRepo), transRepo(tRepo), logger(log) {}
 
 // Ham sinh ma giao dich tiep theo (vi du: GD001, GD002, GD004...)
 string BorrowService::generateTransactionId() const {
@@ -136,15 +130,8 @@ string BorrowService::generateHistoryId() const {
     return string(buffer);
 }
 
-// Thay doi chien luoc tinh tien phat dong thoi gian chay
-void BorrowService::setFineStrategy(IFineStrategy* newStrategy) {
-    fineStrategy = newStrategy;
-}
-
-
-
 // 2. Tra sach
-double BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe) {
+int BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe) {
     // 1. Kiem tra dinh dang ngay tra thuc te bang TransactionValidator
     TransactionValidator::validateDate(ngayTraThucTe);
 
@@ -160,49 +147,30 @@ double BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe
 
     // 3. Tinh so ngay qua han giua hanTra va ngayTraThucTe
     int soNgayTre = DateUtils::diffDays(gd->getHanTra(), ngayTraThucTe);
-    double tienPhat = 0.0;
-    string loaiLichSu = "TRA_SACH_DUNG_HAN";
+    string loaiLichSu = (soNgayTre > 0) ? "TRA_SACH_TRE" : "TRA_SACH_DUNG_HAN";
 
-    // 4. Neu co tre han, tinh tien phat theo Strategy Pattern va cong vao tongTienPhat cua DocGia
-    if (soNgayTre > 0) {
-        if (fineStrategy != nullptr) {
-            tienPhat = fineStrategy->calculateFine(soNgayTre);
-        }
-        loaiLichSu = "TRA_SACH_TRE";
-
-        NguoiDung* user = readerRepo->findById(gd->getMaDocGia());
-        if (user != nullptr) {
-            DocGia* dg = dynamic_cast<DocGia*>(user);
-            if (dg != nullptr) {
-                dg->congPhat(tienPhat);
-                readerRepo->saveToFile();
-            }
-        }
-    }
-
-    // 5. Cap nhat thong tin giao dich sang DA_TRA
+    // 4. Cap nhat thong tin giao dich sang DA_TRA
     gd->setNgayTraThucTe(ngayTraThucTe);
     gd->setTrangThai("DA_TRA");
-    gd->setTienPhat(tienPhat);
     transRepo->saveTransactionsToFile();
 
-    // 6. Tang so luong sach tren gia len 1
+    // 5. Tang so luong sach tren gia len 1
     Sach* sach = bookRepo->findById(gd->getMaSach());
     if (sach != nullptr) {
         sach->tangSoLuongHienCo();
         bookRepo->saveToFile();
     }
 
-    // 7. Ghi vao History Stack
+    // 6. Ghi vao History Stack
     string maLog = generateHistoryId();
     LichSuGiaoDich log(maLog, loaiLichSu, gd->getMaSach(), gd->getMaDocGia(), ngayTraThucTe);
     transRepo->pushHistory(log);
 
     if (logger != nullptr) {
-        logger->logInfo("BorrowService", "Tra sach thanh cong: " + maGD + " (Tre: " + to_string(soNgayTre) + " ngay, Tien phat: " + to_string((long long)tienPhat) + " VND)");
+        logger->logInfo("BorrowService", "Tra sach thanh cong: " + maGD + " (Tre: " + to_string(soNgayTre) + " ngay)");
     }
 
-    // 8. Auto-Queue Trigger: Kiem tra xem co doc gia nao dang cho cuon sach nay trong hang doi khong
+    // 7. Auto-Queue Trigger: Kiem tra xem co doc gia nao dang cho cuon sach nay trong hang doi khong
     YeuCauMuon nextReq;
     if (transRepo->dequeueFirstWaitingForBook(gd->getMaSach(), nextReq)) {
         if (logger != nullptr) {
@@ -212,7 +180,7 @@ double BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe
         borrowBook(nextReq.maDocGia, nextReq.maSach, ngayTraThucTe, false);
     }
 
-    return tienPhat;
+    return soNgayTre;
 }
 
 // 3. Lay danh sach tat ca cac giao dich dang muon

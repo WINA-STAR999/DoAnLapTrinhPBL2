@@ -7,12 +7,10 @@ using namespace std;
 
 // Khoi tao gia tri mac dinh cho cac tham so he thong
 ConfigManager::ConfigManager() {
-    finePerDay = 5000.0;
     maxBorrowDays = 14;
     hashTableSize = 101;
     minYear = 1900;
     maxYear = 2026;
-    fineStrategy = "STANDARD";
 
     booksPath = "data/books.txt";
     readersPath = "data/readers.txt";
@@ -81,11 +79,7 @@ void ConfigManager::loadFromFile(const string& filePath) {
         string giaTri = trim(dongDaXoaKhoangTrang.substr(viTriDauBang + 1));
 
         // Gan gia tri vao tung thuoc tinh tuong ung
-        if (khoa == "FINE_PER_DAY") {
-            try {
-                finePerDay = stod(giaTri);
-            } catch (...) {}
-        } else if (khoa == "MAX_BORROW_DAYS") {
+        if (khoa == "MAX_BORROW_DAYS") {
             try {
                 maxBorrowDays = stoi(giaTri);
             } catch (...) {}
@@ -101,10 +95,6 @@ void ConfigManager::loadFromFile(const string& filePath) {
             try {
                 maxYear = stoi(giaTri);
             } catch (...) {}
-        } else if (khoa == "FINE_STRATEGY") {
-            if (giaTri == "PROGRESSIVE" || giaTri == "STANDARD") {
-                fineStrategy = giaTri;
-            }
         } else if (khoa == "BOOKS_PATH" || khoa == "BOOKS_FILE") {
             if (!giaTri.empty()) booksPath = giaTri;
         } else if (khoa == "READERS_PATH" || khoa == "READERS_FILE") {
@@ -131,12 +121,10 @@ void ConfigManager::saveToFile(const string& filePath) {
 
     configPath = filePath;
     file << "# Cau hinh tham so he thong Quan ly Thu vien PBL 2\n";
-    file << "FINE_PER_DAY=" << (long long)finePerDay << "\n";
     file << "MAX_BORROW_DAYS=" << maxBorrowDays << "\n";
     file << "HASH_TABLE_SIZE=" << hashTableSize << "\n";
     file << "MIN_YEAR=" << minYear << "\n";
     file << "MAX_YEAR=" << maxYear << "\n";
-    file << "FINE_STRATEGY=" << fineStrategy << "\n";
     file << "BOOKS_PATH=" << booksPath << "\n";
     file << "READERS_PATH=" << readersPath << "\n";
     file << "TRANSACTIONS_PATH=" << transactionsPath << "\n";
@@ -148,14 +136,6 @@ void ConfigManager::saveToFile(const string& filePath) {
 }
 
 // Getter va Setter
-double ConfigManager::getFinePerDay() const {
-    return finePerDay;
-}
-
-void ConfigManager::setFinePerDay(double value) {
-    finePerDay = value;
-}
-
 int ConfigManager::getMaxBorrowDays() const {
     return maxBorrowDays;
 }
@@ -186,18 +166,6 @@ int ConfigManager::getMaxYear() const {
 
 void ConfigManager::setMaxYear(int value) {
     maxYear = value;
-}
-
-const string& ConfigManager::getFineStrategy() const {
-    return fineStrategy;
-}
-
-void ConfigManager::setFineStrategy(const string& strategy) {
-    if (strategy == "PROGRESSIVE") {
-        fineStrategy = "PROGRESSIVE";
-    } else {
-        fineStrategy = "STANDARD";
-    }
 }
 
 const string& ConfigManager::getBooksPath() const {

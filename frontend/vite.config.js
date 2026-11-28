@@ -69,7 +69,6 @@ function parseUserLine(parts) {
     soDienThoai: parts[2] || '',
     vaiTro,
     caTruc: vaiTro === 'ADMIN' ? parts[5] || 'Ca Sang' : '',
-    tongTienPhat: vaiTro === 'READER' ? parseFloat(parts[5] || '0') : 0,
   };
 }
 
@@ -83,8 +82,7 @@ function parseTransLine(parts) {
     hanTra: parts[4] || '',
     ngayTraThucTe: parts[5] || 'CHUA_TRA',
     trangThai: parts[6] || 'DANG_MUON',
-    tienPhat: parseFloat(parts[7] || '0'),
-    soNgayTre: parseInt(parts[8] || '0', 10),
+    soNgayTre: parseInt(parts[7] || '0', 10),
   };
 }
 
@@ -93,12 +91,10 @@ function parseStateOutput(raw) {
   const lines = raw.split(/\r?\n/).filter(Boolean);
   const state = {
     config: {
-      finePerDay: 5000,
       maxBorrowDays: 14,
       hashTableSize: 101,
       minYear: 1900,
       maxYear: 2026,
-      fineStrategy: 'STANDARD',
       undoCount: 0,
     },
     searchMode: 'ALL',
@@ -117,13 +113,11 @@ function parseStateOutput(raw) {
 
     if (tag === 'CONFIG') {
       state.config = {
-        finePerDay: parseFloat(rest[0] || '5000'),
-        maxBorrowDays: parseInt(rest[1] || '14', 10),
-        hashTableSize: parseInt(rest[2] || '101', 10),
-        minYear: parseInt(rest[3] || '1900', 10),
-        maxYear: parseInt(rest[4] || '2026', 10),
-        fineStrategy: rest[5] || 'STANDARD',
-        undoCount: parseInt(rest[6] || '0', 10),
+        maxBorrowDays: parseInt(rest[0] || '14', 10),
+        hashTableSize: parseInt(rest[1] || '101', 10),
+        minYear: parseInt(rest[2] || '1900', 10),
+        maxYear: parseInt(rest[3] || '2026', 10),
+        undoCount: parseInt(rest[4] || '0', 10),
       };
     } else if (tag === 'SEARCH_MODE') {
       state.searchMode = rest[0] || 'ALL';
@@ -290,14 +284,14 @@ function aureliaCppBridgePlugin() {
             const raw = await runCppBll(args);
             if (raw.startsWith('OK|RETURNED|')) {
               const parts = raw.slice('OK|RETURNED|'.length).split('|');
-              const fine = parseFloat(parts[1] || '0');
+              const overdueDays = parseInt(parts[1] || '0', 10);
               res.statusCode = 200;
               res.end(JSON.stringify({
                 ok: true,
                 maGD: parts[0],
-                tienPhat: fine,
-                message: fine > 0
-                  ? `Trả sách thành công (Phiếu ${parts[0]}). Phát sinh phí trễ hạn: ${fine.toLocaleString('vi-VN')}đ`
+                soNgayTre: overdueDays,
+                message: overdueDays > 0
+                  ? `Trả sách thành công (Phiếu ${parts[0]}, trễ hạn ${overdueDays} ngày)!`
                   : `Trả sách đúng hạn thành công (Phiếu ${parts[0]})!`,
               }));
             } else {
@@ -413,7 +407,7 @@ function aureliaCppBridgePlugin() {
           if (req.method === 'POST' && pathname === '/api/reader/add') {
             const u = await readJsonBody(req);
             const role = u.vaiTro || 'READER';
-            const extra = role === 'ADMIN' ? (u.caTruc || 'Ca Sang') : String(u.tongTienPhat ?? 0);
+            const extra = role === 'ADMIN' ? (u.caTruc || 'Ca Sang') : '';
             const raw = await runCppBll([
               'add-reader',
               role,
@@ -437,7 +431,7 @@ function aureliaCppBridgePlugin() {
           if (req.method === 'POST' && pathname === '/api/reader/update') {
             const u = await readJsonBody(req);
             const role = u.vaiTro || 'READER';
-            const extra = role === 'ADMIN' ? (u.caTruc || 'Ca Sang') : String(u.tongTienPhat ?? 0);
+            const extra = role === 'ADMIN' ? (u.caTruc || 'Ca Sang') : '';
             const passArg = u.matKhau && String(u.matKhau).trim() !== '' ? String(u.matKhau).trim() : '__KEEP__';
             const raw = await runCppBll([
               'update-reader',
@@ -472,24 +466,7 @@ function aureliaCppBridgePlugin() {
             return;
           }
 
-          // 13. POST /api/reader/clear-fine (ReaderService::clearFine - SCR-A2)
-          if (req.method === 'POST' && pathname === '/api/reader/clear-fine') {
-            const { maDocGia, amount } = await readJsonBody(req);
-            const raw = await runCppBll(['clear-fine', maDocGia || '', String(amount ?? 0)]);
-            if (raw.startsWith('OK|FINE_CLEARED|')) {
-              res.statusCode = 200;
-              res.end(JSON.stringify({
-                ok: true,
-                message: `Đã thanh toán ${Number(amount).toLocaleString('vi-VN')}đ phí quá hạn cho độc giả ${maDocGia}!`,
-              }));
-            } else {
-              res.statusCode = 400;
-              res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể thanh toán phí phạt!') }));
-            }
-            return;
-          }
-
-          // 14. POST /api/reader/profile (ReaderService::updateProfile - SCR-R2)
+          // 13. POST /api/reader/profile (ReaderService::updateProfile - SCR-R2)
           if (req.method === 'POST' && pathname === '/api/reader/profile') {
             const { maND, hoTen, soDienThoai } = await readJsonBody(req);
             const raw = await runCppBll(['update-profile', maND || '', hoTen || '', soDienThoai || '']);
@@ -518,33 +495,11 @@ function aureliaCppBridgePlugin() {
             return;
           }
 
-          // 16. POST /api/system/fine-strategy (BorrowService::setFineStrategy - SCR-A3)
-          if (req.method === 'POST' && pathname === '/api/system/fine-strategy') {
-            const { strategy } = await readJsonBody(req);
-            const raw = await runCppBll(['set-fine-strategy', strategy || 'STANDARD']);
-            if (raw.startsWith('OK|STRATEGY_CHANGED|')) {
-              res.statusCode = 200;
-              res.end(JSON.stringify({
-                ok: true,
-                strategy,
-                message:
-                  strategy === 'PROGRESSIVE'
-                    ? 'Đã chuyển sang biểu phí quá hạn lũy tiến!'
-                    : 'Đã chuyển sang biểu phí quá hạn tiêu chuẩn!',
-              }));
-            } else {
-              res.statusCode = 400;
-              res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể đổi phương thức tính phí!') }));
-            }
-            return;
-          }
-
-          // 17. POST /api/system/config (ConfigManager - SCR-A4: day du 5 tham so)
+          // 15. POST /api/system/config (ConfigManager - SCR-A4: 4 tham so)
           if (req.method === 'POST' && pathname === '/api/system/config') {
-            const { finePerDay, maxBorrowDays, minYear, maxYear, hashTableSize } = await readJsonBody(req);
+            const { maxBorrowDays, minYear, maxYear, hashTableSize } = await readJsonBody(req);
             const raw = await runCppBll([
               'update-config',
-              String(finePerDay ?? 5000),
               String(maxBorrowDays ?? 14),
               String(minYear ?? 1900),
               String(maxYear ?? 2026),

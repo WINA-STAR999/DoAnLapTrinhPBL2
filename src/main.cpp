@@ -10,7 +10,6 @@
 #include "../include/Repositories/BookRepository.h"
 #include "../include/Repositories/ReaderRepository.h"
 #include "../include/Repositories/TransactionRepository.h"
-#include "../include/Strategies/StandardFineStrategy.h"
 #include "../include/Factories/UserFactory.h"
 #include "../include/BLL/BookService.h"
 #include "../include/BLL/ReaderService.h"
@@ -66,12 +65,10 @@ int handleApiCommand(int argc, char* argv[],
                 reverseOrder = true;
             }
 
-            cout << "CONFIG|" << config.getFinePerDay() << "|"
-                 << config.getMaxBorrowDays() << "|"
+            cout << "CONFIG|" << config.getMaxBorrowDays() << "|"
                  << config.getHashTableSize() << "|"
                  << config.getMinYear() << "|"
                  << config.getMaxYear() << "|"
-                 << config.getFineStrategy() << "|"
                  << bookService.getUndoCount() << "\n";
 
             DoublyLinkedList<Sach> topBooks;
@@ -239,8 +236,8 @@ int handleApiCommand(int argc, char* argv[],
                 ngayTra = argv[4];
             }
 
-            double tienPhat = borrowService.returnBook(maGD, ngayTra);
-            cout << "OK|RETURNED|" << maGD << "|" << tienPhat << "\n";
+            int soNgayTre = borrowService.returnBook(maGD, ngayTra);
+            cout << "OK|RETURNED|" << maGD << "|" << soNgayTre << "\n";
             return 0;
         }
 
@@ -361,7 +358,7 @@ int handleApiCommand(int argc, char* argv[],
                     matKhau = "pass123";
                 }
             }
-            string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "0");
+            string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "");
 
             NguoiDung* newUser = UserFactory::createUser(role, maND, hoTen, soDT, matKhau, extra);
             try {
@@ -393,7 +390,7 @@ int handleApiCommand(int argc, char* argv[],
                     matKhau = "pass123";
                 }
             }
-            string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "0");
+            string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "");
 
             NguoiDung* tempUser = UserFactory::createUser(role, maND, hoTen, soDT, matKhau, extra);
             try {
@@ -421,21 +418,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 13. Thanh toan tien phat qua ReaderService::clearFine
-        if (action == "clear-fine") {
-            if (argc < 5) {
-                cout << "ERR|Thieu ma doc gia hoac so tien thanh toan!\n";
-                return 1;
-            }
-            string maDocGia = argv[3];
-            double amount = atof(argv[4]);
-            readerService.clearFine(maDocGia, amount);
-            double conLai = readerService.getFineAmount(maDocGia);
-            cout << "OK|FINE_CLEARED|" << maDocGia << "|" << conLai << "\n";
-            return 0;
-        }
-
-        // 14. Cap nhat ho so ca nhan qua ReaderService::updateProfile
+        // 13. Cap nhat ho so ca nhan qua ReaderService::updateProfile
         if (action == "update-profile") {
             if (argc < 6) {
                 cout << "ERR|Thieu thong tin ho so!\n";
@@ -464,25 +447,24 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 16. Cap nhat cau hinh qua ConfigManager (day du 5 tham so: FINE_PER_DAY, MAX_BORROW_DAYS, MIN_YEAR, MAX_YEAR, HASH_TABLE_SIZE)
+        // 15. Cap nhat cau hinh qua ConfigManager (4 tham so: MAX_BORROW_DAYS, MIN_YEAR, MAX_YEAR, HASH_TABLE_SIZE)
         if (action == "update-config") {
-            if (argc < 7) {
+            if (argc < 6) {
                 cout << "ERR|Thieu tham so cau hinh!\n";
                 return 1;
             }
-            config.setFinePerDay(atof(argv[3]));
-            config.setMaxBorrowDays(atoi(argv[4]));
-            config.setMinYear(atoi(argv[5]));
-            config.setMaxYear(atoi(argv[6]));
-            if (argc >= 8) {
-                int hSize = atoi(argv[7]);
+            config.setMaxBorrowDays(atoi(argv[3]));
+            config.setMinYear(atoi(argv[4]));
+            config.setMaxYear(atoi(argv[5]));
+            if (argc >= 7) {
+                int hSize = atoi(argv[6]);
                 if (hSize > 0) {
                     config.setHashTableSize(hSize);
                 }
             }
             config.saveToFile("data/config.ini");
             logger.logInfo("ConfigManager", "Cap nhat tham so data/config.ini thanh cong");
-            cout << "OK|CONFIG_UPDATED|" << config.getFinePerDay() << "|"
+            cout << "OK|CONFIG_UPDATED|"
                  << config.getMaxBorrowDays() << "|"
                  << config.getMinYear() << "|"
                  << config.getMaxYear() << "|"
@@ -490,7 +472,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 17. Doc nhat ky he thong qua FileLogger::readRecentLogs
+        // 16. Doc nhat ky he thong qua FileLogger::readRecentLogs
         if (action == "logs") {
             int maxLines = (argc >= 4) ? atoi(argv[3]) : 60;
             string logsText = logger.readRecentLogs(maxLines);
@@ -498,20 +480,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 18. Chuyen doi phuong thuc tinh phi phat (STANDARD hoac PROGRESSIVE) va luu vao data/config.ini
-        if (action == "set-fine-strategy") {
-            string strat = (argc >= 4) ? toUpperAscii(argv[3]) : "STANDARD";
-            if (strat != "PROGRESSIVE") {
-                strat = "STANDARD";
-            }
-            config.setFineStrategy(strat);
-            config.saveToFile("data/config.ini");
-            logger.logInfo("BorrowService", "Chuyen phuong thuc tinh phi phat sang: " + strat);
-            cout << "OK|STRATEGY_CHANGED|" << strat << "\n";
-            return 0;
-        }
-
-        // 19. Doc file anh bia / anh gay qua BookService::readBookImageBase64 -> BookRepository::readImageFile
+        // 17. Doc file anh bia / anh gay qua BookService::readBookImageBase64 -> BookRepository::readImageFile
         if (action == "get-image") {
             if (argc < 4) {
                 cout << "ERR|Thieu duong dan file anh!\n";
@@ -605,16 +574,9 @@ int main(int argc, char* argv[]) {
                                         config.getWaitlistQueuePath(), 
                                         config.getHistoryStackPath());
 
-        StandardFineStrategy standardFineStrategy;
-        ProgressiveFineStrategy progressiveFineStrategy;
-        IFineStrategy* activeFineStrategy = &standardFineStrategy;
-        if (config.getFineStrategy() == "PROGRESSIVE") {
-            activeFineStrategy = &progressiveFineStrategy;
-        }
-
         BookService bookService(&bookRepo, &logger, &transRepo);
         ReaderService readerService(&readerRepo, &transRepo, &logger);
-        BorrowService borrowService(&bookRepo, &readerRepo, &transRepo, activeFineStrategy, &logger);
+        BorrowService borrowService(&bookRepo, &readerRepo, &transRepo, &logger);
 
         if (argc >= 3 && string(argv[1]) == "--api") {
             exitCode = handleApiCommand(argc, argv, config, logger,

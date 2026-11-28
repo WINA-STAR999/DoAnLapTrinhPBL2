@@ -188,6 +188,6 @@ int DateUtils::diffDays(const string& dueDate, const string& actualReturnDate) {
     if (chenhLech > 0) {
         return (int)chenhLech;
     }
-    // Neu tra dung han hoac tra som hon, tien phat la 0 dong (0 ngay tre)
+    // Neu tra dung han hoac tra som hon thi so ngay tre la 0
     return 0;
 }

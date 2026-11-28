@@ -27,12 +27,10 @@ export default function App() {
   // 2. Trang thai du lieu dong bo tu C++ BLL qua Node Bridge (/api/*)
   const [appState, setAppState] = useState({
     config: {
-      finePerDay: 5000,
       maxBorrowDays: 14,
       hashTableSize: 101,
       minYear: 1900,
       maxYear: 2026,
-      fineStrategy: 'STANDARD',
       undoCount: 0,
     },
     searchMode: 'ALL',
@@ -207,13 +205,6 @@ export default function App() {
   const notifications = useMemo(() => {
     const list = [];
     if (currentUser && currentUser.vaiTro === 'READER') {
-      if (currentUser.tongTienPhat > 0) {
-        list.push({
-          type: 'danger',
-          tag: 'PHÍ QUÁ HẠN',
-          text: `Bạn có khoản phí trễ hạn chưa thanh toán: ${currentUser.tongTienPhat.toLocaleString('vi-VN')}đ.`,
-        });
-      }
       const myBorrows = appState.transactions.filter(
         (t) => t.maDocGia === currentUser.maND && t.trangThai === 'DANG_MUON'
       );

@@ -5,15 +5,15 @@ using namespace std;
 // === 1. GiaoDich ===
 GiaoDich::GiaoDich(const string& mgd, const string& mdg, const string& ms,
                    const string& nm, const string& ht, const string& nttt,
-                   const string& tt, double tp)
+                   const string& tt)
     : maGD(mgd), maDocGia(mdg), maSach(ms),
       ngayMuon(nm), hanTra(ht), ngayTraThucTe(nttt),
-      trangThai(tt), tienPhat(tp) {}
+      trangThai(tt) {}
 
 string GiaoDich::serializeToFile() const {
     return maGD + "|" + maDocGia + "|" + maSach + "|" + 
            ngayMuon + "|" + hanTra + "|" + ngayTraThucTe + "|" + 
-           trangThai + "|" + to_string((long long)tienPhat);
+           trangThai;
 }
 
 string GiaoDich::getMaGD() const { return maGD; }
@@ -36,9 +36,6 @@ void GiaoDich::setNgayTraThucTe(const string& nttt) { ngayTraThucTe = nttt; }
 
 string GiaoDich::getTrangThai() const { return trangThai; }
 void GiaoDich::setTrangThai(const string& tt) { trangThai = tt; }
-
-double GiaoDich::getTienPhat() const { return tienPhat; }
-void GiaoDich::setTienPhat(double tp) { tienPhat = tp; }
 
 // === 2. YeuCauMuon ===
 YeuCauMuon::YeuCauMuon(const string& mdg, const string& ms, const string& ndk)

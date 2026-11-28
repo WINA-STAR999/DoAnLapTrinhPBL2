@@ -38,8 +38,8 @@ public:
             truong[soLuongTruong++] = tuTam;
         }
 
-        if (soLuongTruong < 6) {
-            throw ValidationException("Dong du lieu nguoi dung khong du 6 truong: " + line, "UserFactory");
+        if (soLuongTruong < 5) {
+            throw ValidationException("Dong du lieu nguoi dung khong du truong: " + line, "UserFactory");
         }
 
         string maND = truong[0];
@@ -47,22 +47,12 @@ public:
         string soDT = truong[2];
         string matKhau = truong[3];
         string vaiTro = truong[4];
-        string thamSoThem = truong[5];
 
         if (vaiTro == "ADMIN") {
-            // Tao doi tuong ThuThu quan tri vien
-            return new ThuThu(maND, hoTen, soDT, matKhau, thamSoThem);
+            string caTruc = (soLuongTruong >= 6 && !truong[5].empty()) ? truong[5] : "Ca Sang";
+            return new ThuThu(maND, hoTen, soDT, matKhau, caTruc);
         } else if (vaiTro == "READER") {
-            // Tao doi tuong DocGia
-            double tienPhat = 0.0;
-            try {
-                if (!thamSoThem.empty()) {
-                    tienPhat = stod(thamSoThem);
-                }
-            } catch (...) {
-                tienPhat = 0.0;
-            }
-            return new DocGia(maND, hoTen, soDT, matKhau, tienPhat);
+            return new DocGia(maND, hoTen, soDT, matKhau);
         } else {
             throw ValidationException("Vai tro nguoi dung khong hop le (yeu cau ADMIN hoac READER): " + vaiTro, "UserFactory");
         }
@@ -70,20 +60,12 @@ public:
 
     // Khoi tao NguoiDung* theo tham so truc tiep tu giao dien nguoi dung
     static NguoiDung* createUser(const string& role, const string& maND, const string& hoTen,
-                                 const string& soDT, const string& matKhau, const string& extraParam) {
+                                 const string& soDT, const string& matKhau, const string& extraParam = "") {
         if (role == "ADMIN") {
             string ca = extraParam.empty() ? "Ca Sang" : extraParam;
             return new ThuThu(maND, hoTen, soDT, matKhau, ca);
         } else if (role == "READER") {
-            double tienPhat = 0.0;
-            try {
-                if (!extraParam.empty()) {
-                    tienPhat = stod(extraParam);
-                }
-            } catch (...) {
-                tienPhat = 0.0;
-            }
-            return new DocGia(maND, hoTen, soDT, matKhau, tienPhat);
+            return new DocGia(maND, hoTen, soDT, matKhau);
         } else {
             throw ValidationException("Vai tro khong hop le khi tao nguoi dung: " + role, "UserFactory");
         }

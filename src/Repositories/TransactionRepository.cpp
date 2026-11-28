@@ -280,15 +280,8 @@ void TransactionRepository::loadTransactionsFromFile() {
             truong[soTruong++] = tuTam;
         }
 
-        if (soTruong == 8) {
-            double tienPhat = 0.0;
-            try {
-                tienPhat = stod(truong[7]);
-            } catch (...) {
-                tienPhat = 0.0;
-            }
-
-            GiaoDich gd(truong[0], truong[1], truong[2], truong[3], truong[4], truong[5], truong[6], tienPhat);
+        if (soTruong >= 7) {
+            GiaoDich gd(truong[0], truong[1], truong[2], truong[3], truong[4], truong[5], truong[6]);
             transactionList.insertTail(gd);
         }
     }

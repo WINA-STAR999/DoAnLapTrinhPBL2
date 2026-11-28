@@ -8,12 +8,10 @@ using namespace std;
 // Lop ConfigManager quan ly cac tham so cau hinh toan cuc (Meyers' Singleton)
 class ConfigManager {
 private:
-    double finePerDay;          // Tien phat moi ngay tre han (mac dinh 5000 VND)
     int maxBorrowDays;          // So ngay muon toi da cho mot luot muon (mac dinh 14 ngay)
     int hashTableSize;          // Kich thuoc khoi tao cho bang bam HashTable (mac dinh 101)
     int minYear;                // Nam xuat ban toi thieu hop le (1900)
     int maxYear;                // Nam xuat ban toi da hop le (2026)
-    string fineStrategy;        // Phuong thuc tinh tien phat: STANDARD hoac PROGRESSIVE
 
     // Duong dan den cac file du lieu
     string booksPath;           // Duong dan file books.txt
@@ -43,9 +41,6 @@ public:
     void saveToFile(const string& filePath = "data/config.ini");
 
     // Cac ham getter va setter cho cac tham so he thong
-    double getFinePerDay() const;
-    void setFinePerDay(double value);
-
     int getMaxBorrowDays() const;
     void setMaxBorrowDays(int value);
 
@@ -57,9 +52,6 @@ public:
 
     int getMaxYear() const;
     void setMaxYear(int value);
-
-    const string& getFineStrategy() const;
-    void setFineStrategy(const string& strategy);
 
     // Getter va Setter cho cac duong dan file
     const string& getBooksPath() const;
