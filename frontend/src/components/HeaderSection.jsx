@@ -343,7 +343,7 @@ export default function HeaderSection({
                 />
               )}
             </svg>
-            <span className="lamp-label">{isLight ? 'Đang bật đèn' : 'Bật đèn'}</span>
+            <span className="lamp-label">{isLight ? 'Tắt đèn' : 'Bật đèn'}</span>
           </button>
 
           <span className="header-divider" />

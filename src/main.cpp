@@ -1,3 +1,9 @@
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 #include "../include/Utils/ConfigManager.h"
 #include "../include/Utils/FileLogger.h"
 #include "../include/Utils/DateUtils.h"
@@ -554,6 +560,37 @@ int handleApiCommand(int argc, char* argv[],
 
 // Diem vao chinh cua he thong Quan ly Thu vien PBL 2
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+    // Thiet lap ma hoa UTF-8 cho luong nhap/xuat tren Windows
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+
+    // Lay tham so dong lenh o dang Unicode (UTF-16) roi chuyen sang UTF-8
+    // de giu nguyen ky tu tieng Viet co dau khi duoc goi tu giao dien Web
+    int wArgc = 0;
+    LPWSTR* wArgv = CommandLineToArgvW(GetCommandLineW(), &wArgc);
+    char** utf8Argv = nullptr;
+    int utf8Argc = 0;
+    if (wArgv != nullptr && wArgc > 0) {
+        utf8Argv = new char*[wArgc];
+        utf8Argc = wArgc;
+        for (int i = 0; i < wArgc; i++) {
+            int needed = WideCharToMultiByte(CP_UTF8, 0, wArgv[i], -1, nullptr, 0, nullptr, nullptr);
+            if (needed > 0) {
+                utf8Argv[i] = new char[needed];
+                WideCharToMultiByte(CP_UTF8, 0, wArgv[i], -1, utf8Argv[i], needed, nullptr, nullptr);
+            } else {
+                utf8Argv[i] = new char[1];
+                utf8Argv[i][0] = '\0';
+            }
+        }
+        argc = utf8Argc;
+        argv = utf8Argv;
+        LocalFree(wArgv);
+    }
+#endif
+
+    int exitCode = 0;
     ConfigManager& config = ConfigManager::getInstance();
     try {
         config.loadFromFile("data/config.ini");
@@ -580,21 +617,31 @@ int main(int argc, char* argv[]) {
         BorrowService borrowService(&bookRepo, &readerRepo, &transRepo, activeFineStrategy, &logger);
 
         if (argc >= 3 && string(argv[1]) == "--api") {
-            return handleApiCommand(argc, argv, config, logger,
-                                    bookService, readerService, borrowService);
+            exitCode = handleApiCommand(argc, argv, config, logger,
+                                        bookService, readerService, borrowService);
+        } else {
+            cout << "LibraryManagement_PBL2 BLL Backend (su dung qua giao dien Web React + Vite tai frontend/).\n";
+            cout << "Vi du kiem tra nhanh: LibraryManagement.exe --api state 0\n";
         }
-
-        cout << "LibraryManagement_PBL2 BLL Backend (su dung qua giao dien Web React + Vite tai frontend/).\n";
-        cout << "Vi du kiem tra nhanh: LibraryManagement.exe --api state 0\n";
     } catch (const LibraryException& e) {
         cerr << "\n[!] LOI KHOI TAO HE THONG: " << e.what() << "\n";
         logger.logError("System", string("Fatal initialization error: ") + e.what());
-        return 1;
+        exitCode = 1;
     } catch (const exception& e) {
         cerr << "\n[!] LOI CHUA DU LIEU HE THONG: " << e.what() << "\n";
         logger.logError("System", string("Fatal runtime exception: ") + e.what());
-        return 1;
+        exitCode = 1;
     }
 
-    return 0;
+#ifdef _WIN32
+    // Giai phong bo nho mang tham so UTF-8 da cap phat dong
+    if (utf8Argv != nullptr) {
+        for (int i = 0; i < utf8Argc; i++) {
+            delete[] utf8Argv[i];
+        }
+        delete[] utf8Argv;
+    }
+#endif
+
+    return exitCode;
 }

@@ -230,6 +230,7 @@ input {
   color: var(--text-secondary);
   font-size: 13.5px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.22s ease, background-color 0.22s ease;
 }
@@ -1563,6 +1564,7 @@ input {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
+  padding-right: 84px;
 }
 
 .genre-tag {
@@ -1726,6 +1728,7 @@ input {
 /* Login Modal SCR-00 */
 .login-header {
   margin-bottom: 18px;
+  padding-right: 76px;
 }
 
 .login-eyebrow {
@@ -1886,8 +1889,8 @@ input {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 20px 76px 18px 26px;
+  gap: 14px 18px;
+  padding: 18px 24px;
   background-color: var(--bg-bar);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -1902,7 +1905,7 @@ input {
 
 .workspace-title {
   font-family: var(--font-serif);
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 600;
   color: var(--text-primary);
   margin-top: 2px;
@@ -1913,17 +1916,19 @@ input {
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
+  margin-left: auto;
 }
 
 .ws-tab-btn {
   height: 36px;
-  padding: 0 14px;
+  padding: 0 13px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-card);
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -1939,9 +1944,13 @@ input {
   color: var(--accent-contrast);
 }
 
-.ws-close {
-  top: 22px;
-  right: 22px;
+.modal-close-btn.ws-close {
+  position: static;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .ws-summary-strip {
@@ -2070,7 +2079,7 @@ input {
 
 .ws-form-row .form-field.flex-2 {
   flex: 2;
-  min-width: 220px;
+  min-width: 260px;
 }
 
 .ws-select {
@@ -2092,6 +2101,19 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+.ws-form-btns .primary-gold-btn {
+  height: 44px;
+  white-space: nowrap;
+}
+
+.ws-form-btns .ws-action-btn {
+  height: 44px;
+  padding: 0 15px;
+  border-radius: 9px;
+  white-space: nowrap;
 }
 
 .ws-file-picker {
@@ -2199,8 +2221,9 @@ input {
 
 .ws-table th,
 .ws-table td {
-  padding: 10px 13px;
+  padding: 10px 12px;
   text-align: left;
+  vertical-align: middle;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -2211,6 +2234,7 @@ input {
   letter-spacing: 0.05em;
   color: var(--text-secondary);
   background-color: var(--bg-bar);
+  white-space: nowrap;
 }
 
 .ws-table tr:last-child td {
@@ -2225,6 +2249,7 @@ input {
   font-family: var(--font-mono);
   font-weight: 600;
   color: var(--accent);
+  white-space: nowrap;
 }
 
 .sub-cell {
@@ -2237,8 +2262,9 @@ input {
 .ws-row-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .ws-action-btn {

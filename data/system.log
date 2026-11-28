@@ -1,4 +1,4 @@
-[2026-11-05 08:30:12] [INFO] [System] Bootstrapped Library Management System PBL 2
+ï»¿[2026-11-05 08:30:12] [INFO] [System] Bootstrapped Library Management System PBL 2
 [2026-11-11 00:55:49] [INFO] [System] Bootstrapped Library Management System PBL 2
 [2026-11-11 00:55:49] [INFO] [System] Shutdown Library Management System PBL 2 cleanly
 [2026-11-11 00:55:54] [INFO] [System] Bootstrapped Library Management System PBL 2
@@ -48,5 +48,16 @@
 [2026-11-27 05:02:45] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
 [2026-11-28 09:55:20] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/default_cover_1.png
 [2026-11-28 09:55:20] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/default_spine_1.png
-[2026-11-28 09:55:20] [INFO] [BookService] Them sach thanh cong: BK026 - Sách test
+[2026-11-28 09:55:20] [INFO] [BookService] Them sach thanh cong: BK026 - Sï¿½ch test
 [2026-11-28 09:56:16] [INFO] [BookService] Cap nhat sach thanh cong: BK026
+[2026-11-28 10:05:43] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: RD001 (READER)
+[2026-11-28 10:07:09] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-11-28 10:09:08] [INFO] [BorrowService] Muon sach thanh cong: RD001 muon BK026 (Ma GD: GD012, Han tra: 12/12/2026)
+[2026-11-28 10:10:05] [INFO] [BorrowService] Tra sach thanh cong: GD011 (Tre: 0 ngay, Tien phat: 0 VND)
+[2026-11-28 10:13:42] [INFO] [BorrowService] Chuyen phuong thuc tinh phi phat sang: PROGRESSIVE
+[2026-11-28 10:13:43] [INFO] [BorrowService] Chuyen phuong thuc tinh phi phat sang: STANDARD
+[2026-11-28 10:14:23] [ERROR] [BLL] [2026-11-28 10:14:23] [ERROR 300] [BorrowService] Doc gia dang muon cuon sach nay va chua tra!
+[2026-11-28 10:14:45] [INFO] [BorrowService] Muon sach thanh cong: RD001 muon BK016 (Ma GD: GD013, Han tra: 12/12/2026)
+[2026-11-28 10:26:34] [INFO] [BorrowService] Tra sach thanh cong: GD002 (Tre: 25 ngay, Tien phat: 125000 VND)
+[2026-11-28 10:26:34] [INFO] [BorrowService] Auto-Queue: Chuyen sach BK002 ngay lap tuc cho doc gia trong hang doi: RD005
+[2026-11-28 10:26:34] [INFO] [BorrowService] Muon sach thanh cong: RD005 muon BK002 (Ma GD: GD014, Han tra: 12/12/2026)
