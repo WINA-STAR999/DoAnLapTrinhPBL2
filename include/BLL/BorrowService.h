@@ -42,16 +42,25 @@ public:
     BorrowService& operator=(const BorrowService&) = delete;
 
     // 1. Muon sach:
-    // - Neu sach con: lap phieu muon DANG_MUON, giam soLuongHienCo, ghi nhan LichSuGiaoDich
+    // - Neu sach con: lap phieu muon DANG_MUON voi hanTra do nguoi dung nhap, giam soLuongHienCo, ghi nhan LichSuGiaoDich
     // - Neu sach het tren gia (soLuongHienCo == 0): tu dong dua vao hang doi waitQueue neu autoEnqueueIfOut = true
-    GiaoDich* borrowBook(const string& maDocGia, const string& maSach, const string& ngayMuon, bool autoEnqueueIfOut = true);
+    GiaoDich* borrowBook(const string& maDocGia, const string& maSach,
+                         const string& ngayMuon, const string& hanTra = "",
+                         bool autoEnqueueIfOut = true);
 
     // 2. Tra sach:
     // - Tinh so ngay qua han qua DateUtils::diffDays
     // - Cap nhat trang thai DA_TRA va tang soLuongHienCo cua Sach
-    // - Auto-Queue Trigger: Tu dong dequeue doc gia dau tien trong hang doi cho va cap sach ngay lap tuc!
+    // - Giu nguyen hang doi cho de Thu thu kiem tra va bam nut xac nhan cho muon khi sach da ranh
     // - Tra ve so ngay tre han (0 neu dung han)
     int returnBook(const string& maGD, const string& ngayTraThucTe);
+
+    // 2b. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh (soLuongHienCo > 0):
+    // - Kiem tra doc gia co trong waitQueue va sach dang con tren ke
+    // - Lap phieu muon DANG_MUON (neu khong truyen hanTra thi tinh mac dinh = ngayMuon + maxBorrowDays)
+    // - Xoa yeu cau khoi waitQueue va luu dong bo xuong file
+    GiaoDich* approveWaitlistRequest(const string& maDocGia, const string& maSach,
+                                     const string& ngayMuon, const string& hanTra = "");
 
     // 3. Lay danh sach tat ca cac giao dich dang muon (chua tra)
     void getActiveTransactions(DoublyLinkedList<GiaoDich>& resultList) const;
@@ -73,6 +82,20 @@ public:
     // 8. Lay toan bo danh sach giao dich va tim giao dich theo ma qua tang BLL
     const DoublyLinkedList<GiaoDich>& getAllTransactions() const;
     GiaoDich* getTransactionById(const string& maGD) const;
+
+    // 9. Lay danh sach sach dang muon (DANG_MUON) cua mot doc gia cu the
+    void getActiveTransactionsByReader(const string& maDocGia, DoublyLinkedList<GiaoDich>& resultList) const;
+
+    // 10. Tim kiem sach dang muon cua mot doc gia theo 3 hinh thuc (duyet tuyen tinh O(n))
+    // 10a. Tim theo Ma phieu (maGD)
+    void searchActiveBorrowsByTicketId(const string& maDocGia, const string& keyword,
+                                       DoublyLinkedList<GiaoDich>& resultList) const;
+    // 10b. Tim theo Ma sach (maSach)
+    void searchActiveBorrowsByBookId(const string& maDocGia, const string& keyword,
+                                     DoublyLinkedList<GiaoDich>& resultList) const;
+    // 10c. Tim theo Ten sach (tra cuu tenSach tu BookRepository O(1) qua HashTable)
+    void searchActiveBorrowsByBookTitle(const string& maDocGia, const string& keyword,
+                                        DoublyLinkedList<GiaoDich>& resultList) const;
 };
 
 #endif // BORROW_SERVICE_H

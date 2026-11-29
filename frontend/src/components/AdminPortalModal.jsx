@@ -59,6 +59,34 @@ function getTodayDDMMYYYY() {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+function getTodayYYYYMMDD() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function isValidYYYYMMDD(isoStr) {
+  if (!isoStr || typeof isoStr !== 'string') return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoStr.trim());
+  if (!match) return false;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  if (year < 1900 || year > 9999 || month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  const daysInMonth = new Date(year, month, 0).getDate();
+  return day <= daysInMonth;
+}
+
+function isoToDDMMYYYY(isoStr) {
+  if (!isValidYYYYMMDD(isoStr)) return '';
+  const [yyyy, mm, dd] = isoStr.trim().split('-');
+  return `${dd}/${mm}/${yyyy}`;
+}
+
 function getNextBookCode(books = []) {
   let maxId = 0;
   for (const b of books) {
@@ -163,13 +191,14 @@ export default function AdminPortalModal({
   const [editingUser, setEditingUser] = useState(false);
   const [userForm, setUserForm] = useState(() => createDefaultUserForm(users, 'READER'));
 
-  // Form SCR-A3: Lap phieu muon & Ngay tra
+  // Form SCR-A3: Lap phieu muon (ngayMuon va hanTra do nguoi dung nhap/chon)
   const [borrowForm, setBorrowForm] = useState({
     maDocGia: 'RD001',
     maSach: 'BK001',
-    ngayMuon: getTodayDDMMYYYY(),
+    ngayMuon: getTodayYYYYMMDD(),
+    hanTra: '',
   });
-  const [customReturnDate, setCustomReturnDate] = useState(getTodayDDMMYYYY());
+  const [borrowFormError, setBorrowFormError] = useState('');
 
   // Form SCR-A4: Cau hinh & Log
   const [cfgForm, setCfgForm] = useState({
@@ -575,16 +604,68 @@ export default function AdminPortalModal({
   // === SCR-A3: MUON / TRA & HANG DOI ===
   const handleCreateBorrow = async (e) => {
     e.preventDefault();
+    setBorrowFormError('');
+
+    const maDocGia = String(borrowForm.maDocGia || '').trim().toUpperCase();
+    const maSach = String(borrowForm.maSach || '').trim().toUpperCase();
+
+    if (!maDocGia) {
+      const msg = 'Vui lòng chọn độc giả!';
+      setBorrowFormError(msg);
+      showToast(msg, 'danger');
+      return;
+    }
+
+    if (!maSach) {
+      const msg = 'Vui lòng chọn sách hoặc nhập mã sách!';
+      setBorrowFormError(msg);
+      showToast(msg, 'danger');
+      return;
+    }
+
+    if (!isValidYYYYMMDD(borrowForm.ngayMuon)) {
+      const msg = 'Ngày mượn không hợp lệ! Vui lòng chọn đúng ngày/tháng/năm.';
+      setBorrowFormError(msg);
+      showToast(msg, 'danger');
+      return;
+    }
+
+    if (!borrowForm.hanTra || !isValidYYYYMMDD(borrowForm.hanTra)) {
+      const msg = 'Hạn trả sách không hợp lệ! Vui lòng nhập đúng ngày/tháng/năm.';
+      setBorrowFormError(msg);
+      showToast(msg, 'danger');
+      return;
+    }
+
+    if (borrowForm.hanTra < borrowForm.ngayMuon) {
+      const msg = 'Hạn trả sách không được nhỏ hơn ngày mượn!';
+      setBorrowFormError(msg);
+      showToast(msg, 'danger');
+      return;
+    }
+
+    const ngayMuonFormatted = isoToDDMMYYYY(borrowForm.ngayMuon);
+    const hanTraFormatted = isoToDDMMYYYY(borrowForm.hanTra);
+
     const res = await fetch('/api/borrow', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(borrowForm),
+      body: JSON.stringify({
+        maDocGia,
+        maSach,
+        ngayMuon: ngayMuonFormatted,
+        hanTra: hanTraFormatted,
+      }),
     });
     const data = await res.json();
     if (!data.ok) {
-      showToast(data.error || 'Không thể lập phiếu mượn!', 'danger');
+      const errMsg = data.error || 'Không thể lập phiếu mượn!';
+      setBorrowFormError(errMsg);
+      showToast(errMsg, 'danger');
       return;
     }
+    setBorrowFormError('');
+    setBorrowForm((prev) => ({ ...prev, maSach, hanTra: '' }));
     showToast(data.message, data.mode === 'QUEUED' ? 'warning' : 'success');
     await onRefreshState();
   };
@@ -593,7 +674,7 @@ export default function AdminPortalModal({
     const res = await fetch('/api/return', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ maGD, ngayTra: customReturnDate.trim() }),
+      body: JSON.stringify({ maGD, ngayTra: getTodayDDMMYYYY() }),
     });
     const data = await res.json();
     if (!data.ok) {
@@ -602,6 +683,31 @@ export default function AdminPortalModal({
     }
     showToast(data.message, data.soNgayTre > 0 ? 'warning' : 'success');
     await onRefreshState();
+  };
+
+  const handleApproveWaitlist = async (maDocGia, maSach) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/waitlist/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          maDocGia,
+          maSach,
+          ngayMuon: getTodayDDMMYYYY(),
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast(data.error || 'Không thể xác nhận cho mượn từ danh sách chờ!', 'danger');
+        return;
+      }
+      showToast(data.message, 'success');
+      await onRefreshState();
+    } finally {
+      setBusy(false);
+    }
   };
 
   // === SCR-A4: CAU HINH & LOG ===
@@ -1090,69 +1196,8 @@ export default function AdminPortalModal({
           {activeTab === 'readers' && (
             <div className="ws-section-stack">
               <div className="ws-toolbar">
-                <h3>
-                  Quản lý Tài khoản Độc giả &amp; Thủ thư (
-                  {userSearchResult ? `${displayedUsers.length}/${users.length}` : users.length})
-                </h3>
-                <form className="ws-user-search-form" onSubmit={handleLookupUsers}>
-                  <select
-                    className="ws-select ws-search-scope-select"
-                    aria-label="Chọn hình thức tra cứu tài khoản"
-                    title="Chọn hình thức tra cứu trước khi nhập thông tin"
-                    value={lookupUserScope}
-                    onChange={(e) => handleUserScopeChange(e.target.value)}
-                  >
-                    {USER_SEARCH_SCOPES.map((sc) => (
-                      <option key={sc.value} value={sc.value}>
-                        {sc.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <input
-                    ref={userSearchInputRef}
-                    type="text"
-                    className="ws-search-input"
-                    placeholder={activeUserScope.placeholder}
-                    value={lookupUserQuery}
-                    onChange={(e) => setLookupUserQuery(e.target.value)}
-                  />
-
-                  <button type="submit" className="ws-action-btn primary">
-                    Tra cứu
-                  </button>
-                  {userSearchResult && (
-                    <button
-                      type="button"
-                      className="ws-action-btn"
-                      onClick={handleResetUserSearch}
-                    >
-                      Hiển thị tất cả
-                    </button>
-                  )}
-                </form>
+                <h3>Quản lý Tài khoản Độc giả &amp; Thủ thư ({users.length})</h3>
               </div>
-
-              {userSearchResult && (
-                <div className="active-borrow-notice">
-                  <div>
-                    <strong>
-                      Kết quả tra cứu (
-                      {(
-                        USER_SEARCH_SCOPES.find((sc) => sc.value === userSearchResult.scope) ||
-                        USER_SEARCH_SCOPES[0]
-                      ).label}
-                      ): Tìm thấy {userSearchResult.users.length} tài khoản
-                    </strong>
-                    <span>
-                      Từ khóa: &ldquo;{userSearchResult.query}&rdquo; · Thuật toán:{' '}
-                      {userSearchResult.searchMode === 'HASH_O1'
-                        ? 'HashTable O(1)'
-                        : 'Tìm kiếm tuyến tính O(n)'}
-                    </span>
-                  </div>
-                </div>
-              )}
 
               <form className="ws-inline-form" onSubmit={handleUserSubmit}>
                 <div className="ws-form-row">
@@ -1254,6 +1299,71 @@ export default function AdminPortalModal({
                 </div>
               </form>
 
+              <div className="ws-toolbar">
+                <h3>
+                  Danh sách tài khoản (
+                  {userSearchResult ? `${displayedUsers.length}/${users.length}` : users.length})
+                </h3>
+                <form className="ws-user-search-form" onSubmit={handleLookupUsers}>
+                  <select
+                    className="ws-select ws-search-scope-select"
+                    aria-label="Chọn hình thức tra cứu tài khoản"
+                    title="Chọn hình thức tra cứu trước khi nhập thông tin"
+                    value={lookupUserScope}
+                    onChange={(e) => handleUserScopeChange(e.target.value)}
+                  >
+                    {USER_SEARCH_SCOPES.map((sc) => (
+                      <option key={sc.value} value={sc.value}>
+                        {sc.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    ref={userSearchInputRef}
+                    type="text"
+                    className="ws-search-input"
+                    placeholder={activeUserScope.placeholder}
+                    value={lookupUserQuery}
+                    onChange={(e) => setLookupUserQuery(e.target.value)}
+                  />
+
+                  <button type="submit" className="ws-action-btn primary">
+                    Tra cứu
+                  </button>
+                  {userSearchResult && (
+                    <button
+                      type="button"
+                      className="ws-action-btn"
+                      onClick={handleResetUserSearch}
+                    >
+                      Hiển thị tất cả
+                    </button>
+                  )}
+                </form>
+              </div>
+
+              {userSearchResult && (
+                <div className="active-borrow-notice">
+                  <div>
+                    <strong>
+                      Kết quả tra cứu (
+                      {(
+                        USER_SEARCH_SCOPES.find((sc) => sc.value === userSearchResult.scope) ||
+                        USER_SEARCH_SCOPES[0]
+                      ).label}
+                      ): Tìm thấy {userSearchResult.users.length} tài khoản
+                    </strong>
+                    <span>
+                      Từ khóa: &ldquo;{userSearchResult.query}&rdquo; · Thuật toán:{' '}
+                      {userSearchResult.searchMode === 'HASH_O1'
+                        ? 'HashTable O(1)'
+                        : 'Tìm kiếm tuyến tính O(n)'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div className="ws-table-wrap">
                 <table className="ws-table">
                   <thead>
@@ -1327,27 +1437,35 @@ export default function AdminPortalModal({
           )}
 
           {/* ================= PHAN HE 3: MUON / TRA & HANG DOI ================= */}
-          {activeTab === 'borrows' && (
-            <div className="ws-section-stack">
-              {/* Lap phieu muon & Chon cach tinh phi phat */}
-              <div className="ws-two-col-forms">
+          {activeTab === 'borrows' && (() => {
+            const normalizedBookCode = String(borrowForm.maSach || '').trim().toUpperCase();
+            const matchedBorrowBook =
+              books.find((b) => b.maSach.toUpperCase() === normalizedBookCode) || null;
+            const ngayMuonDisplay = isoToDDMMYYYY(borrowForm.ngayMuon);
+            const hanTraDisplay = isoToDDMMYYYY(borrowForm.hanTra);
+
+            return (
+              <div className="ws-section-stack">
+                {/* Form Yeu cau muon sach (da loai bo Cai dat Xu ly Tra sach) */}
                 <form className="ws-form-card" onSubmit={handleCreateBorrow}>
-                  <h3>Lập Phiếu Mượn / Đăng Ký Chờ</h3>
+                  <h3>Yêu cầu mượn — Lập Phiếu Mượn / Đăng Ký Chờ</h3>
                   <p className="ws-form-desc">
-                    Nếu sách còn trên kệ sẽ lập phiếu mượn ngay; nếu hết sách sẽ tự động xếp vào danh sách đặt chờ.
+                    Nếu sách còn trên kệ sẽ lập phiếu mượn ngay theo hạn trả bạn nhập; nếu hết sách sẽ tự động xếp vào danh sách đặt chờ.
                   </p>
+
                   <div className="ws-form-row">
                     <label className="form-field">
                       <span>Chọn Độc giả</span>
                       <select
                         className="ws-select"
                         value={borrowForm.maDocGia}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setBorrowFormError('');
                           setBorrowForm({
                             ...borrowForm,
                             maDocGia: e.target.value,
-                          })
-                        }
+                          });
+                        }}
                       >
                         {readerList.map((r) => (
                           <option key={r.maND} value={r.maND}>
@@ -1358,17 +1476,42 @@ export default function AdminPortalModal({
                     </label>
 
                     <label className="form-field">
+                      <span>Nhập mã sách</span>
+                      <input
+                        type="text"
+                        value={borrowForm.maSach}
+                        onChange={(e) => {
+                          setBorrowFormError('');
+                          setBorrowForm({
+                            ...borrowForm,
+                            maSach: e.target.value.toUpperCase(),
+                          });
+                        }}
+                        placeholder="VD: BK001"
+                        required
+                      />
+                    </label>
+
+                    <label className="form-field flex-2">
                       <span>Chọn Sách</span>
                       <select
                         className="ws-select"
-                        value={borrowForm.maSach}
-                        onChange={(e) =>
+                        value={matchedBorrowBook ? matchedBorrowBook.maSach : ''}
+                        onChange={(e) => {
+                          setBorrowFormError('');
                           setBorrowForm({
                             ...borrowForm,
                             maSach: e.target.value,
-                          })
-                        }
+                          });
+                        }}
                       >
+                        {!matchedBorrowBook && (
+                          <option value="" disabled>
+                            {normalizedBookCode
+                              ? `-- Không tìm thấy mã "${normalizedBookCode}" trong kho --`
+                              : '-- Chọn sách từ danh sách --'}
+                          </option>
+                        )}
                         {books.map((b) => (
                           <option key={b.maSach} value={b.maSach}>
                             {b.maSach} — {getDisplayTitle(b)} (Còn {b.soLuongHienCo})
@@ -1376,83 +1519,107 @@ export default function AdminPortalModal({
                         ))}
                       </select>
                     </label>
+                  </div>
 
+                  <div className="ws-form-row">
                     <label className="form-field">
-                      <span>Ngày mượn (DD/MM/YYYY)</span>
+                      <span>
+                        Ngày mượn{' '}
+                        <small className="ws-date-badge">
+                          {ngayMuonDisplay || 'Chưa chọn'}
+                        </small>
+                      </span>
                       <input
-                        type="text"
+                        type="date"
+                        className="ws-date-input"
+                        min="1900-01-01"
+                        max="9999-12-31"
                         value={borrowForm.ngayMuon}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setBorrowFormError('');
                           setBorrowForm({
                             ...borrowForm,
                             ngayMuon: e.target.value,
-                          })
-                        }
+                          });
+                        }}
                         required
                       />
                     </label>
+
+                    <label className="form-field">
+                      <span>
+                        Hạn trả sách{' '}
+                        <small className="ws-date-badge">
+                          {hanTraDisplay || 'Chưa chọn'}
+                        </small>
+                      </span>
+                      <input
+                        type="date"
+                        className="ws-date-input"
+                        min={borrowForm.ngayMuon || '1900-01-01'}
+                        max="9999-12-31"
+                        value={borrowForm.hanTra}
+                        onChange={(e) => {
+                          setBorrowFormError('');
+                          setBorrowForm({
+                            ...borrowForm,
+                            hanTra: e.target.value,
+                          });
+                        }}
+                        required
+                      />
+                    </label>
+
+                    <div className="ws-form-btns">
+                      <button type="submit" className="primary-gold-btn">
+                        Lập phiếu mượn sách
+                      </button>
+                    </div>
                   </div>
-                  <button type="submit" className="primary-gold-btn">
-                    Lập phiếu mượn sách
-                  </button>
+
+                  {borrowFormError && (
+                    <div className="form-error-msg">{borrowFormError}</div>
+                  )}
                 </form>
 
-                <div className="ws-form-card">
-                  <h3>Cài đặt Xử lý Trả sách</h3>
-                  <p className="ws-form-desc">
-                    Chọn ngày trả thực tế để hệ thống kiểm tra hạn trả và tự động cấp sách cho người đầu tiên trong danh sách chờ.
-                  </p>
-
-                  <label className="form-field">
-                    <span>Ngày trả thực tế áp dụng khi bấm "Nhận trả sách" (DD/MM/YYYY)</span>
-                    <input
-                      type="text"
-                      value={customReturnDate}
-                      onChange={(e) => setCustomReturnDate(e.target.value)}
-                      placeholder="VD: 25/11/2026"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Danh sach phieu dang muon */}
-              <div className="ws-subblock">
-                <h3>Phiếu đang mượn ({activeTransactions.length})</h3>
-                <div className="ws-table-wrap">
-                  <table className="ws-table">
-                    <thead>
-                      <tr>
-                        <th>Mã phiếu</th>
-                        <th>Độc giả</th>
-                        <th>Mã sách</th>
-                        <th>Ngày mượn</th>
-                        <th>Hạn trả</th>
-                        <th>Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activeTransactions.map((t) => (
-                        <tr key={t.maGD}>
-                          <td className="mono-cell">{t.maGD}</td>
-                          <td>{t.maDocGia}</td>
-                          <td className="mono-cell">{t.maSach}</td>
-                          <td>{t.ngayMuon}</td>
-                          <td>{t.hanTra}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="ws-action-btn primary"
-                              onClick={() => handleAdminReturn(t.maGD)}
-                            >
-                              Nhận trả sách ({customReturnDate})
-                            </button>
-                          </td>
+                {/* Danh sach phieu dang muon */}
+                <div className="ws-subblock">
+                  <h3>Phiếu đang mượn ({activeTransactions.length})</h3>
+                  <div className="ws-table-wrap">
+                    <table className="ws-table">
+                      <thead>
+                        <tr>
+                          <th>Mã phiếu</th>
+                          <th>Độc giả</th>
+                          <th>Mã sách</th>
+                          <th>Ngày mượn</th>
+                          <th>Hạn trả</th>
+                          <th>Thao tác</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {activeTransactions.map((t) => (
+                          <tr key={t.maGD}>
+                            <td className="mono-cell">{t.maGD}</td>
+                            <td>{t.maDocGia}</td>
+                            <td className="mono-cell">{t.maSach}</td>
+                            <td>{t.ngayMuon}</td>
+                            <td>{t.hanTra}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="ws-action-btn primary"
+                                onClick={() => handleAdminReturn(t.maGD)}
+                              >
+                                Nhận trả sách
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
 
               {/* Hang doi cho */}
               <div className="ws-subblock">
@@ -1470,17 +1637,70 @@ export default function AdminPortalModal({
                           <th>Mã độc giả</th>
                           <th>Mã sách chờ</th>
                           <th>Ngày đăng ký</th>
+                          <th>Trạng thái sách</th>
+                          <th>Thao tác</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {waitQueue.map((q, idx) => (
-                          <tr key={idx}>
-                            <td className="mono-cell">#{idx + 1}</td>
-                            <td>{q.maDocGia}</td>
-                            <td className="mono-cell">{q.maSach}</td>
-                            <td>{q.ngayDangKy}</td>
-                          </tr>
-                        ))}
+                        {waitQueue.map((q, idx) => {
+                          const waitedBook = books.find((b) => b.maSach === q.maSach);
+                          const waitedReader = users.find((u) => u.maND === q.maDocGia);
+                          const availableCopies = waitedBook ? Number(waitedBook.soLuongHienCo || 0) : 0;
+                          const isBookAvailable = availableCopies > 0;
+                          let bookQueueRank = 0;
+                          for (let i = 0; i < idx; i++) {
+                            if (waitQueue[i].maSach === q.maSach) {
+                              bookQueueRank += 1;
+                            }
+                          }
+                          const canApprove = isBookAvailable && bookQueueRank < availableCopies;
+
+                          return (
+                            <tr key={`${q.maDocGia}-${q.maSach}-${idx}`}>
+                              <td className="mono-cell">#{idx + 1}</td>
+                              <td>
+                                <strong>{q.maDocGia}</strong>
+                                {waitedReader && (
+                                  <div className="sub-cell">{waitedReader.hoTen}</div>
+                                )}
+                              </td>
+                              <td>
+                                <span className="mono-cell">{q.maSach}</span>
+                                {waitedBook && (
+                                  <div className="sub-cell">{getDisplayTitle(waitedBook)}</div>
+                                )}
+                              </td>
+                              <td>{q.ngayDangKy}</td>
+                              <td>
+                                {isBookAvailable ? (
+                                  <span className="stock-status-pill stock-available">
+                                    Sách đã rảnh (Còn {availableCopies})
+                                  </span>
+                                ) : (
+                                  <span className="stock-status-pill stock-out">
+                                    Đang hết sách
+                                  </span>
+                                )}
+                              </td>
+                              <td>
+                                {canApprove ? (
+                                  <button
+                                    type="button"
+                                    className="ws-action-btn primary"
+                                    disabled={busy}
+                                    onClick={() => handleApproveWaitlist(q.maDocGia, q.maSach)}
+                                  >
+                                    Xác nhận cho mượn
+                                  </button>
+                                ) : isBookAvailable ? (
+                                  <span className="sub-cell">Chờ lượt ưu tiên trước</span>
+                                ) : (
+                                  <span className="sub-cell">Đang chờ sách trống</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -1536,7 +1756,8 @@ export default function AdminPortalModal({
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ================= PHAN HE 4: NHAT KY & CAU HINH HE THONG ================= */}
           {activeTab === 'system' && (

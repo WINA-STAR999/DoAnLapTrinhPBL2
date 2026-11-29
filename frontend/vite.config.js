@@ -247,9 +247,14 @@ function aureliaCppBridgePlugin() {
 
           // 3. POST /api/borrow (BorrowService::borrowBook)
           if (req.method === 'POST' && pathname === '/api/borrow') {
-            const { maDocGia, maSach, ngayMuon } = await readJsonBody(req);
-            const args = ['borrow', maDocGia || '', maSach || ''];
-            if (ngayMuon) args.push(ngayMuon);
+            const { maDocGia, maSach, ngayMuon, hanTra } = await readJsonBody(req);
+            const args = [
+              'borrow',
+              (maDocGia || '').trim(),
+              (maSach || '').trim(),
+              (ngayMuon || '').trim(),
+              (hanTra || '').trim(),
+            ];
             const raw = await runCppBll(args);
             if (raw.startsWith('OK|BORROWED|')) {
               const gd = parseTransLine(raw.slice('OK|BORROWED|'.length).split('|'));
@@ -258,7 +263,7 @@ function aureliaCppBridgePlugin() {
                 ok: true,
                 mode: 'BORROWED',
                 transaction: gd,
-                message: `Mượn sách ${maSach} thành công! Mã phiếu: ${gd.maGD} (Hạn trả: ${gd.hanTra})`,
+                message: `Mượn sách ${gd.maSach} thành công! Mã phiếu: ${gd.maGD} (Hạn trả: ${gd.hanTra})`,
               }));
             } else if (raw.startsWith('OK|QUEUED|')) {
               const parts = raw.slice('OK|QUEUED|'.length).split('|');
@@ -267,7 +272,7 @@ function aureliaCppBridgePlugin() {
                 ok: true,
                 mode: 'QUEUED',
                 queueItem: { maDocGia: parts[0], maSach: parts[1], ngayDangKy: parts[2] },
-                message: `Sách ${maSach} hiện đã hết trên kệ. Đã đưa độc giả ${maDocGia} vào danh sách đặt chờ!`,
+                message: `Sách ${parts[1] || maSach} hiện đã hết trên kệ. Đã đưa độc giả ${parts[0] || maDocGia} vào danh sách đặt chờ!`,
               }));
             } else {
               res.statusCode = 400;
@@ -298,6 +303,59 @@ function aureliaCppBridgePlugin() {
               res.statusCode = 400;
               res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể trả sách!') }));
             }
+            return;
+          }
+
+          // 4a. POST /api/waitlist/approve (BorrowService::approveWaitlistRequest - SCR-A3)
+          if (req.method === 'POST' && pathname === '/api/waitlist/approve') {
+            const { maDocGia, maSach, ngayMuon, hanTra } = await readJsonBody(req);
+            const args = [
+              'approve-waitlist',
+              (maDocGia || '').trim(),
+              (maSach || '').trim(),
+              (ngayMuon || '').trim(),
+              (hanTra || '').trim(),
+            ];
+            const raw = await runCppBll(args);
+            if (raw.startsWith('OK|WAITLIST_APPROVED|')) {
+              const gd = parseTransLine(raw.slice('OK|WAITLIST_APPROVED|'.length).split('|'));
+              res.statusCode = 200;
+              res.end(JSON.stringify({
+                ok: true,
+                transaction: gd,
+                message: `Đã xác nhận cho độc giả ${gd.maDocGia} mượn sách ${gd.maSach}! Mã phiếu: ${gd.maGD} (Hạn trả: ${gd.hanTra})`,
+              }));
+            } else {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể xác nhận cho mượn từ danh sách chờ!') }));
+            }
+            return;
+          }
+
+          // 4b. GET /api/borrow/search?readerId=RD001&scope=ticket|bookId|bookTitle&q=... (BorrowService::searchActiveBorrows* - SCR-R2)
+          if (req.method === 'GET' && pathname === '/api/borrow/search') {
+            const readerId = (urlObj.searchParams.get('readerId') || '').trim();
+            const scope = (urlObj.searchParams.get('scope') || 'ticket').trim();
+            const q = (urlObj.searchParams.get('q') || '').trim();
+            const raw = await runCppBll(['search-reader-borrows', readerId, scope, q || '__ALL__']);
+            if (raw.startsWith('ERR|')) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể tìm kiếm phiếu mượn!') }));
+              return;
+            }
+            const lines = raw.split(/\r?\n/).filter(Boolean);
+            let searchMode = 'ALL';
+            const transactions = [];
+            for (const line of lines) {
+              const segs = line.split('|');
+              if (segs[0] === 'SEARCH_MODE') {
+                searchMode = segs[1] || 'ALL';
+              } else if (segs[0] === 'TRANS') {
+                transactions.push(parseTransLine(segs.slice(1)));
+              }
+            }
+            res.statusCode = 200;
+            res.end(JSON.stringify({ ok: true, searchMode, transactions }));
             return;
           }
 

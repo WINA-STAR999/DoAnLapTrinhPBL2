@@ -1,5 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getDisplayTitle } from '../utils/bookArtGenerator.js';
+
+const BORROW_SEARCH_SCOPES = [
+  {
+    value: 'ticket',
+    label: 'Theo mã phiếu',
+    placeholder: 'Nhập mã phiếu mượn (VD: GD009)...',
+  },
+  {
+    value: 'bookId',
+    label: 'Theo mã sách',
+    placeholder: 'Nhập mã sách (VD: BK001)...',
+  },
+  {
+    value: 'bookTitle',
+    label: 'Theo tên sách',
+    placeholder: 'Nhập tên sách (VD: Pragmatic, Cau Truc)...',
+  },
+];
 
 export default function ReaderPortalModal({
   isOpen,
@@ -15,7 +33,11 @@ export default function ReaderPortalModal({
   showToast,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab); // 'borrows' | 'history' | 'profile'
-  const [ticketFilter, setTicketFilter] = useState('');
+  const [borrowSearchScope, setBorrowSearchScope] = useState('ticket');
+  const [borrowSearchQuery, setBorrowSearchQuery] = useState('');
+  const [borrowSearchResult, setBorrowSearchResult] = useState(null);
+  const [borrowSearching, setBorrowSearching] = useState(false);
+  const borrowSearchInputRef = useRef(null);
   const [busyId, setBusyId] = useState('');
 
   // Form cap nhat ho so
@@ -35,6 +57,8 @@ export default function ReaderPortalModal({
         setHoTen(currentUser.hoTen || '');
         setSoDienThoai(currentUser.soDienThoai || '');
       }
+      setBorrowSearchResult(null);
+      setBorrowSearchQuery('');
     }
   }, [isOpen, initialTab, currentUser]);
 
@@ -42,18 +66,88 @@ export default function ReaderPortalModal({
 
   const findBook = (maSach) => books.find((b) => b.maSach === maSach);
 
-  // Loc giao dich cua doc gia hien tai
-  const myTransactions = transactions
-    .filter((t) => t.maDocGia === currentUser.maND)
-    .filter((t) =>
-      ticketFilter.trim()
-        ? t.maGD.toLowerCase().includes(ticketFilter.trim().toLowerCase()) ||
-          t.maSach.toLowerCase().includes(ticketFilter.trim().toLowerCase())
-        : true
-    );
+  // Loc tat ca giao dich cua doc gia hien tai
+  const allMyTransactions = transactions.filter((t) => t.maDocGia === currentUser.maND);
+  const allActiveBorrows = allMyTransactions.filter((t) => t.trangThai === 'DANG_MUON');
+  const returnedBorrows = allMyTransactions.filter((t) => t.trangThai === 'DA_TRA');
 
-  const activeBorrows = myTransactions.filter((t) => t.trangThai === 'DANG_MUON');
-  const returnedBorrows = myTransactions.filter((t) => t.trangThai === 'DA_TRA');
+  // Danh sach phieu dang muon hien thi (toan bo hoac ket qua tim kiem tu C++ BLL)
+  const displayedActiveBorrows = borrowSearchResult
+    ? borrowSearchResult.transactions
+    : allActiveBorrows;
+
+  const activeBorrowScope =
+    BORROW_SEARCH_SCOPES.find((sc) => sc.value === borrowSearchScope) ||
+    BORROW_SEARCH_SCOPES[0];
+
+  const executeBorrowSearch = async (scope, query) => {
+    const trimmed = String(query || '').trim();
+    if (!trimmed) {
+      setBorrowSearchResult(null);
+      return;
+    }
+    setBorrowSearching(true);
+    try {
+      const res = await fetch(
+        `/api/borrow/search?readerId=${encodeURIComponent(currentUser.maND)}&scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(trimmed)}`
+      );
+      const data = await res.json();
+      if (data.ok) {
+        const matched = data.transactions || [];
+        setBorrowSearchResult({
+          scope,
+          query: trimmed,
+          searchMode: data.searchMode || 'LINEAR_ON',
+          transactions: matched,
+        });
+        const scopeObj =
+          BORROW_SEARCH_SCOPES.find((sc) => sc.value === scope) ||
+          BORROW_SEARCH_SCOPES[0];
+        if (matched.length > 0) {
+          showToast(
+            `Tìm thấy ${matched.length} phiếu mượn (${scopeObj.label}: "${trimmed}")`,
+            'success'
+          );
+        } else {
+          showToast(
+            `Không tìm thấy phiếu mượn nào (${scopeObj.label}: "${trimmed}")`,
+            'warning'
+          );
+        }
+      } else {
+        showToast(data.error || 'Lỗi tìm kiếm phiếu mượn!', 'danger');
+      }
+    } catch (err) {
+      showToast(err.message || 'Lỗi tìm kiếm phiếu mượn!', 'danger');
+    } finally {
+      setBorrowSearching(false);
+    }
+  };
+
+  const handleBorrowSearchSubmit = async (e) => {
+    e.preventDefault();
+    if (!String(borrowSearchQuery || '').trim()) {
+      showToast('Vui lòng nhập thông tin cần tìm kiếm!', 'warning');
+      return;
+    }
+    await executeBorrowSearch(borrowSearchScope, borrowSearchQuery);
+  };
+
+  const handleBorrowScopeChange = (newScope) => {
+    setBorrowSearchScope(newScope);
+    setBorrowSearchResult(null);
+    setBorrowSearchQuery('');
+    setTimeout(() => {
+      if (borrowSearchInputRef.current) {
+        borrowSearchInputRef.current.focus();
+      }
+    }, 0);
+  };
+
+  const handleResetBorrowSearch = () => {
+    setBorrowSearchResult(null);
+    setBorrowSearchQuery('');
+  };
 
   // Danh sach dat cho cua doc gia
   const myWaitItems = waitQueue
@@ -156,7 +250,7 @@ export default function ReaderPortalModal({
               className={`ws-tab-btn ${activeTab === 'borrows' ? 'active' : ''}`}
               onClick={() => setActiveTab('borrows')}
             >
-              Sách đang mượn ({activeBorrows.length})
+              Sách đang mượn ({allActiveBorrows.length})
             </button>
             <button
               type="button"
@@ -198,7 +292,7 @@ export default function ReaderPortalModal({
           <div className="ws-stat-card">
             <span>Đang mượn / Đặt chờ</span>
             <strong>
-              {activeBorrows.length} cuốn mượn · {myWaitItems.length} đặt chờ
+              {allActiveBorrows.length} cuốn mượn · {myWaitItems.length} đặt chờ
             </strong>
           </div>
           <div className="ws-stat-card stat-ok">
@@ -212,19 +306,84 @@ export default function ReaderPortalModal({
           {activeTab === 'borrows' && (
             <div className="ws-section-stack">
               <div className="ws-toolbar">
-                <h3>Phiếu mượn hiện tại ({activeBorrows.length})</h3>
-                <input
-                  type="text"
-                  className="ws-search-input"
-                  placeholder="Tìm theo mã phiếu (GD002) hoặc mã sách (BK001)..."
-                  value={ticketFilter}
-                  onChange={(e) => setTicketFilter(e.target.value)}
-                />
+                <h3>
+                  Phiếu mượn hiện tại (
+                  {borrowSearchResult
+                    ? `${displayedActiveBorrows.length}/${allActiveBorrows.length}`
+                    : allActiveBorrows.length}
+                  )
+                </h3>
+                <form className="ws-user-search-form" onSubmit={handleBorrowSearchSubmit}>
+                  <select
+                    className="ws-select ws-search-scope-select"
+                    aria-label="Chọn hình thức tìm kiếm phiếu mượn"
+                    title="Chọn hình thức tìm kiếm trước khi nhập thông tin"
+                    value={borrowSearchScope}
+                    onChange={(e) => handleBorrowScopeChange(e.target.value)}
+                  >
+                    {BORROW_SEARCH_SCOPES.map((sc) => (
+                      <option key={sc.value} value={sc.value}>
+                        {sc.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    ref={borrowSearchInputRef}
+                    type="text"
+                    className="ws-search-input"
+                    placeholder={activeBorrowScope.placeholder}
+                    value={borrowSearchQuery}
+                    onChange={(e) => setBorrowSearchQuery(e.target.value)}
+                  />
+
+                  <button
+                    type="submit"
+                    className="ws-action-btn primary"
+                    disabled={borrowSearching}
+                  >
+                    {borrowSearching ? 'Đang tìm...' : 'Tìm kiếm'}
+                  </button>
+
+                  {borrowSearchResult && (
+                    <button
+                      type="button"
+                      className="ws-action-btn"
+                      onClick={handleResetBorrowSearch}
+                    >
+                      Hiển thị tất cả
+                    </button>
+                  )}
+                </form>
               </div>
 
-              {activeBorrows.length === 0 ? (
+              {borrowSearchResult && (
+                <div className="active-borrow-notice">
+                  <div>
+                    <strong>
+                      Kết quả tìm kiếm (
+                      {(
+                        BORROW_SEARCH_SCOPES.find(
+                          (sc) => sc.value === borrowSearchResult.scope
+                        ) || BORROW_SEARCH_SCOPES[0]
+                      ).label}
+                      ): Tìm thấy {borrowSearchResult.transactions.length} phiếu mượn
+                    </strong>
+                    <span>
+                      Từ khóa: &ldquo;{borrowSearchResult.query}&rdquo; · Thuật toán:{' '}
+                      {borrowSearchResult.scope === 'bookTitle'
+                        ? 'Tìm kiếm tuyến tính O(n) + HashTable O(1)'
+                        : 'Tìm kiếm tuyến tính O(n)'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {displayedActiveBorrows.length === 0 ? (
                 <div className="ws-empty-box">
-                  Hiện tại bạn không có cuốn sách nào đang mượn.
+                  {borrowSearchResult
+                    ? 'Không tìm thấy phiếu mượn nào phù hợp với từ khóa đã nhập.'
+                    : 'Hiện tại bạn không có cuốn sách nào đang mượn.'}
                 </div>
               ) : (
                 <div className="ws-table-wrap">
@@ -241,7 +400,7 @@ export default function ReaderPortalModal({
                       </tr>
                     </thead>
                     <tbody>
-                      {activeBorrows.map((t) => {
+                      {displayedActiveBorrows.map((t) => {
                         const b = findBook(t.maSach);
                         const tre = Number(t.soNgayTre || 0);
                         return (
@@ -305,9 +464,15 @@ export default function ReaderPortalModal({
                               <td>{b ? getDisplayTitle(b) : q.maSach}</td>
                               <td>{q.ngayDangKy}</td>
                               <td>
-                                <span className="stock-status-pill stock-out">
-                                  Đang chờ cấp sách tự động
-                                </span>
+                                {b && b.soLuongHienCo > 0 ? (
+                                  <span className="stock-status-pill stock-available">
+                                    Sách đã rảnh — Chờ thủ thư xác nhận
+                                  </span>
+                                ) : (
+                                  <span className="stock-status-pill stock-out">
+                                    Đang chờ sách trống
+                                  </span>
+                                )}
                               </td>
                             </tr>
                           );

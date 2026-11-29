@@ -62,3 +62,22 @@
 [2026-11-28 10:26:34] [INFO] [BorrowService] Auto-Queue: Chuyen sach BK002 ngay lap tuc cho doc gia trong hang doi: RD005
 [2026-11-28 10:26:34] [INFO] [BorrowService] Muon sach thanh cong: RD005 muon BK002 (Ma GD: GD014, Han tra: 12/12/2026)
 [2026-11-29 08:24:42] [INFO] [BookService] Sap xep sach thanh cong theo tieu chi: 1
+[2026-11-29 08:44:13] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: RD001 (READER)
+[2026-11-29 08:46:55] [ERROR] [BLL] [2026-11-29 08:46:55] [ERROR 100] [BorrowService] Vui long nhap han tra sach hop le (DD/MM/YYYY)!
+[2026-11-29 08:46:55] [ERROR] [BLL] [2026-11-29 08:46:55] [ERROR 100] [TransactionValidator] Han tra sach khong hop le hoac sai ngay thuc te (yeu cau DD/MM/YYYY): 31/02/2026
+[2026-11-29 08:46:55] [ERROR] [BLL] [2026-11-29 08:46:55] [ERROR 100] [TransactionValidator] Han tra sach (20/11/2026) khong duoc nho hon ngay muon (29/11/2026)!
+[2026-11-29 08:46:55] [ERROR] [BLL] [2026-11-29 08:46:55] [ERROR 100] [TransactionValidator] Dinh dang ngay khong hop le hoac sai ngay thuc te (yeu cau DD/MM/YYYY): 32/13/2026
+[2026-11-29 08:46:55] [ERROR] [BLL] [2026-11-29 08:46:55] [ERROR 200] [BorrowService] Khong tim thay sach voi ma: BK999
+[2026-11-29 08:49:03] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-11-29 08:54:54] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-11-29 08:55:18] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: RD001 (READER)
+[2026-11-29 08:56:36] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-11-29 09:03:39] [ERROR] [BLL] [2026-11-29 09:03:39] [ERROR 300] [BorrowService] Sach BK002 hien chua co san tren ke de xac nhan cho muon!
+[2026-11-29 09:03:51] [INFO] [BorrowService] Tra sach thanh cong: GD014 (Tre: 0 ngay)
+[2026-11-29 09:03:51] [INFO] [BorrowService] Sach BK002 da ranh tren ke: Cho thu thu xac nhan cap sach cho doc gia trong hang doi
+[2026-11-29 09:03:54] [INFO] [BorrowService] Muon sach thanh cong: RD008 muon BK002 (Ma GD: GD015, Han tra: 13/12/2026)
+[2026-11-29 09:03:54] [INFO] [BorrowService] Thu thu xac nhan cap sach tu hang doi: RD008 muon BK002 (Ma GD: GD015, Han tra: 13/12/2026)
+[2026-11-29 09:09:42] [INFO] [BorrowService] Tra sach thanh cong: GD003 (Tre: 14 ngay)
+[2026-11-29 09:09:44] [INFO] [BorrowService] Tra sach thanh cong: GD009 (Tre: 0 ngay)
+[2026-11-29 09:09:44] [INFO] [BorrowService] Tra sach thanh cong: GD010 (Tre: 0 ngay)
+[2026-11-29 09:11:41] [INFO] [BorrowService] Sach BK002 het tren gia: Da them doc gia RD001 vao hang doi cho (FIFO)

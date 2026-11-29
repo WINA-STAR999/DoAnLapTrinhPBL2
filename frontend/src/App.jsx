@@ -230,10 +230,17 @@ export default function App() {
         });
       }
       if (appState.waitQueue.length > 0) {
+        const readyWaitCount = appState.waitQueue.filter((q) => {
+          const matched = appState.books.find((b) => b.maSach === q.maSach);
+          return matched && matched.soLuongHienCo > 0;
+        }).length;
         list.push({
-          type: 'info',
+          type: readyWaitCount > 0 ? 'success' : 'info',
           tag: 'DANH SÁCH CHỜ',
-          text: `Hiện có ${appState.waitQueue.length} yêu cầu đặt chờ mượn sách từ độc giả.`,
+          text:
+            readyWaitCount > 0
+              ? `Có ${readyWaitCount}/${appState.waitQueue.length} yêu cầu đặt chờ đã có sách rảnh, chờ Thủ thư xác nhận cho mượn.`
+              : `Hiện có ${appState.waitQueue.length} yêu cầu đặt chờ mượn sách từ độc giả.`,
         });
       }
     }

@@ -180,6 +180,48 @@ bool TransactionRepository::dequeueFirstWaitingForBook(const string& maSach, Yeu
     return timThay;
 }
 
+// Xoa mot yeu cau dat cho cu the theo cap (maDocGia, maSach) ma van giu nguyen thu tu FIFO cac yeu cau khac
+bool TransactionRepository::removeWaitlistRequest(const string& maDocGia, const string& maSach, YeuCauMuon& outRequest) {
+    bool timThay = false;
+    queue<YeuCauMuon> hangDoiTam;
+
+    // Duyet lan luot tung phan tu trong hang doi cho
+    while (!waitQueue.empty()) {
+        YeuCauMuon req = waitQueue.front();
+        waitQueue.pop();
+
+        // Neu khop dung doc gia va ma sach (va chua xoa) thi lay ra, khong day vao hang doi tam
+        if (!timThay && req.maDocGia == maDocGia && req.maSach == maSach) {
+            outRequest = req;
+            timThay = true;
+        } else {
+            hangDoiTam.push(req);
+        }
+    }
+
+    // Khoi phuc cac yeu cau con lai theo dung thu tu FIFO
+    waitQueue = hangDoiTam;
+
+    if (timThay) {
+        saveWaitQueueToFile();
+    }
+
+    return timThay;
+}
+
+// Kiem tra xem co doc gia nao dang cho cuon sach maSach trong hang doi hay khong
+bool TransactionRepository::hasWaitingForBook(const string& maSach) const {
+    queue<YeuCauMuon> tempQueue = waitQueue;
+    while (!tempQueue.empty()) {
+        const YeuCauMuon& req = tempQueue.front();
+        if (req.maSach == maSach) {
+            return true;
+        }
+        tempQueue.pop();
+    }
+    return false;
+}
+
 // Lay tham chieu den hang doi cho
 queue<YeuCauMuon>& TransactionRepository::getWaitQueue() {
     return waitQueue;

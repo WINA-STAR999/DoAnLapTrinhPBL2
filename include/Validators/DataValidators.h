@@ -194,6 +194,25 @@ public:
             throw ValidationException("Dinh dang ngay khong hop le hoac sai ngay thuc te (yeu cau DD/MM/YYYY): " + dateStr, "TransactionValidator");
         }
     }
+
+    // Kiem tra tinh hop le cua cap (ngayMuon, hanTra) va dam bao hanTra >= ngayMuon
+    static void validateDateRange(const string& ngayMuon, const string& hanTra) {
+        int d1 = 0, m1 = 0, y1 = 0;
+        if (!DateUtils::parseDate(ngayMuon, d1, m1, y1)) {
+            throw ValidationException("Ngay muon khong hop le hoac sai ngay thuc te (yeu cau DD/MM/YYYY): " + ngayMuon, "TransactionValidator");
+        }
+
+        int d2 = 0, m2 = 0, y2 = 0;
+        if (!DateUtils::parseDate(hanTra, d2, m2, y2)) {
+            throw ValidationException("Han tra sach khong hop le hoac sai ngay thuc te (yeu cau DD/MM/YYYY): " + hanTra, "TransactionValidator");
+        }
+
+        long long tongNgayMuon = DateUtils::dateToDays(d1, m1, y1);
+        long long tongNgayHanTra = DateUtils::dateToDays(d2, m2, y2);
+        if (tongNgayHanTra < tongNgayMuon) {
+            throw ValidationException("Han tra sach (" + hanTra + ") khong duoc nho hon ngay muon (" + ngayMuon + ")!", "TransactionValidator");
+        }
+    }
 };
 
 #endif // DATA_VALIDATORS_H

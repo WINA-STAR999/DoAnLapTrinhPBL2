@@ -74,6 +74,13 @@ public:
     // Giu nguyen thu tu FIFO cua tat ca cac yeu cau khac va dong bo xuong waitlist_queue.txt
     bool dequeueFirstWaitingForBook(const string& maSach, YeuCauMuon& outRequest);
 
+    // Xoa mot yeu cau dat cho cu the theo cap (maDocGia, maSach) sau khi thu thu xac nhan cho muon
+    // Giu nguyen thu tu FIFO cua cac yeu cau con lai va dong bo xuong waitlist_queue.txt
+    bool removeWaitlistRequest(const string& maDocGia, const string& maSach, YeuCauMuon& outRequest);
+
+    // Kiem tra xem co doc gia nao dang cho cuon sach maSach trong hang doi hay khong
+    bool hasWaitingForBook(const string& maSach) const;
+
     // Lay tham chieu den hang doi cho
     queue<YeuCauMuon>& getWaitQueue();
     const queue<YeuCauMuon>& getWaitQueue() const;

@@ -208,14 +208,18 @@ int handleApiCommand(int argc, char* argv[],
                 cout << "ERR|Thieu ma doc gia hoac ma sach!\n";
                 return 1;
             }
-            string maDocGia = argv[3];
-            string maSach = argv[4];
+            string maDocGia = toUpperAscii(argv[3]);
+            string maSach = toUpperAscii(argv[4]);
             string ngayMuon = DateUtils::getCurrentDate();
             if (argc >= 6 && string(argv[5]) != "") {
                 ngayMuon = argv[5];
             }
+            string hanTra = "";
+            if (argc >= 7 && string(argv[6]) != "") {
+                hanTra = argv[6];
+            }
 
-            GiaoDich* gd = borrowService.borrowBook(maDocGia, maSach, ngayMuon, true);
+            GiaoDich* gd = borrowService.borrowBook(maDocGia, maSach, ngayMuon, hanTra, true);
             if (gd != nullptr) {
                 cout << "OK|BORROWED|" << gd->serializeToFile() << "\n";
             } else {
@@ -238,6 +242,28 @@ int handleApiCommand(int argc, char* argv[],
 
             int soNgayTre = borrowService.returnBook(maGD, ngayTra);
             cout << "OK|RETURNED|" << maGD << "|" << soNgayTre << "\n";
+            return 0;
+        }
+
+        // 4b. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh qua BorrowService::approveWaitlistRequest
+        if (action == "approve-waitlist") {
+            if (argc < 5) {
+                cout << "ERR|Thieu ma doc gia hoac ma sach can xac nhan!\n";
+                return 1;
+            }
+            string maDocGia = toUpperAscii(argv[3]);
+            string maSach = toUpperAscii(argv[4]);
+            string ngayMuon = DateUtils::getCurrentDate();
+            if (argc >= 6 && string(argv[5]) != "") {
+                ngayMuon = argv[5];
+            }
+            string hanTra = "";
+            if (argc >= 7 && string(argv[6]) != "") {
+                hanTra = argv[6];
+            }
+
+            GiaoDich* gd = borrowService.approveWaitlistRequest(maDocGia, maSach, ngayMuon, hanTra);
+            cout << "OK|WAITLIST_APPROVED|" << gd->serializeToFile() << "\n";
             return 0;
         }
 
@@ -590,6 +616,57 @@ int handleApiCommand(int argc, char* argv[],
 
             cout << "ERR|Hinh thuc tra cuu khong hop le: " << scope << "\n";
             return 1;
+        }
+
+        // 20. Tim kiem phieu sach dang muon cua doc gia theo tieu chi (ticket, bookId, bookTitle) qua BorrowService
+        if (action == "search-reader-borrows") {
+            if (argc < 4 || string(argv[3]) == "") {
+                cout << "ERR|Thieu ma doc gia can tra cuu!\n";
+                return 1;
+            }
+            string maDocGia = toUpperAscii(argv[3]);
+            string scope = "ticket";
+            if (argc >= 5 && string(argv[4]) != "") {
+                scope = argv[4];
+            }
+            string keyword = "";
+            if (argc >= 6 && string(argv[5]) != "__ALL__") {
+                keyword = argv[5];
+            }
+
+            DoublyLinkedList<GiaoDich> foundList;
+            string searchMode = "LINEAR_ON";
+
+            if (keyword == "") {
+                searchMode = "ALL";
+                borrowService.getActiveTransactionsByReader(maDocGia, foundList);
+            } else if (scope == "ticket") {
+                borrowService.searchActiveBorrowsByTicketId(maDocGia, keyword, foundList);
+            } else if (scope == "bookId") {
+                borrowService.searchActiveBorrowsByBookId(maDocGia, keyword, foundList);
+            } else if (scope == "bookTitle") {
+                borrowService.searchActiveBorrowsByBookTitle(maDocGia, keyword, foundList);
+            } else {
+                cout << "ERR|Hinh thuc tim kiem khong hop le: " << scope << "\n";
+                return 1;
+            }
+
+            cout << "SEARCH_MODE|" << searchMode << "\n";
+            string todayStr = DateUtils::getCurrentDate();
+            Node<GiaoDich>* tNode = foundList.getHead();
+            while (tNode != nullptr) {
+                int soNgayTre = 0;
+                if (tNode->data.getTrangThai() == "DANG_MUON") {
+                    try {
+                        soNgayTre = DateUtils::diffDays(tNode->data.getHanTra(), todayStr);
+                    } catch (...) {
+                        soNgayTre = 0;
+                    }
+                }
+                cout << "TRANS|" << tNode->data.serializeToFile() << "|" << soNgayTre << "\n";
+                tNode = tNode->next;
+            }
+            return 0;
         }
 
         cout << "ERR|Lenh API khong hop le: " << action << "\n";

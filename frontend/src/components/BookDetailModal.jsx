@@ -220,7 +220,9 @@ export default function BookDetailModal({
                           Bạn đang ở vị trí #{myQueuePos + 1} trong danh sách chờ
                         </strong>
                         <span>
-                          Thư viện sẽ tự động cấp sách ngay khi có độc giả trả sách!
+                          {!isOut
+                            ? 'Sách hiện đã rảnh trên kệ — vui lòng chờ Thủ thư xác nhận cho mượn!'
+                            : 'Thủ thư sẽ xác nhận cấp sách cho bạn ngay khi sách được trả về kệ!'}
                         </span>
                       </div>
                     </div>
