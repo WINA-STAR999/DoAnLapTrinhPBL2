@@ -87,6 +87,17 @@ function isoToDDMMYYYY(isoStr) {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+function addDaysToIsoDDMMYYYY(isoStr, days) {
+  if (!isValidYYYYMMDD(isoStr)) return '';
+  const [yyyy, mm, dd] = isoStr.trim().split('-').map((n) => parseInt(n, 10));
+  const offset = Number.isFinite(Number(days)) ? parseInt(days, 10) : 14;
+  const d = new Date(yyyy, mm - 1, dd + offset);
+  const outDD = String(d.getDate()).padStart(2, '0');
+  const outMM = String(d.getMonth() + 1).padStart(2, '0');
+  const outYYYY = d.getFullYear();
+  return `${outDD}/${outMM}/${outYYYY}`;
+}
+
 function getNextBookCode(books = []) {
   let maxId = 0;
   for (const b of books) {
@@ -191,23 +202,18 @@ export default function AdminPortalModal({
   const [editingUser, setEditingUser] = useState(false);
   const [userForm, setUserForm] = useState(() => createDefaultUserForm(users, 'READER'));
 
-  // Form SCR-A3: Lap phieu muon (ngayMuon va hanTra do nguoi dung nhap/chon)
+  // Form SCR-A3: Lap phieu muon (hanTra tu dong tinh = ngayMuon + maxBorrowDays)
   const [borrowForm, setBorrowForm] = useState({
     maDocGia: 'RD001',
     maSach: 'BK001',
     ngayMuon: getTodayYYYYMMDD(),
-    hanTra: '',
   });
   const [borrowFormError, setBorrowFormError] = useState('');
 
-  // Form SCR-A4: Cau hinh & Log
-  const [cfgForm, setCfgForm] = useState({
-    maxBorrowDays: config?.maxBorrowDays ?? 14,
-    hashTableSize: config?.hashTableSize ?? 101,
-    minYear: config?.minYear ?? 1900,
-    maxYear: config?.maxYear ?? 2026,
-  });
-  const [systemLogs, setSystemLogs] = useState([]);
+  // Form SCR-A4: Chi cho phep chinh sua so ngay muon toi da (cac thong so khac co dinh)
+  const [maxBorrowDaysInput, setMaxBorrowDaysInput] = useState(
+    config?.maxBorrowDays ?? 14
+  );
 
   useEffect(() => {
     if (isOpen && initialTab) {
@@ -260,32 +266,9 @@ export default function AdminPortalModal({
 
   useEffect(() => {
     if (config) {
-      setCfgForm({
-        maxBorrowDays: config.maxBorrowDays ?? 14,
-        hashTableSize: config.hashTableSize ?? 101,
-        minYear: config.minYear ?? 1900,
-        maxYear: config.maxYear ?? 2026,
-      });
+      setMaxBorrowDaysInput(config.maxBorrowDays ?? 14);
     }
   }, [config]);
-
-  const fetchLogs = async () => {
-    try {
-      const res = await fetch('/api/system/logs');
-      const data = await res.json();
-      if (data.ok) {
-        setSystemLogs(data.logs || []);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen && activeTab === 'system') {
-      fetchLogs();
-    }
-  }, [isOpen, activeTab]);
 
   // Dong menu Sap xep khi click ra ngoai
   useEffect(() => {
@@ -617,7 +600,7 @@ export default function AdminPortalModal({
     }
 
     if (!maSach) {
-      const msg = 'Vui lòng chọn sách hoặc nhập mã sách!';
+      const msg = 'Vui lòng chọn sách cần mượn!';
       setBorrowFormError(msg);
       showToast(msg, 'danger');
       return;
@@ -630,22 +613,7 @@ export default function AdminPortalModal({
       return;
     }
 
-    if (!borrowForm.hanTra || !isValidYYYYMMDD(borrowForm.hanTra)) {
-      const msg = 'Hạn trả sách không hợp lệ! Vui lòng nhập đúng ngày/tháng/năm.';
-      setBorrowFormError(msg);
-      showToast(msg, 'danger');
-      return;
-    }
-
-    if (borrowForm.hanTra < borrowForm.ngayMuon) {
-      const msg = 'Hạn trả sách không được nhỏ hơn ngày mượn!';
-      setBorrowFormError(msg);
-      showToast(msg, 'danger');
-      return;
-    }
-
     const ngayMuonFormatted = isoToDDMMYYYY(borrowForm.ngayMuon);
-    const hanTraFormatted = isoToDDMMYYYY(borrowForm.hanTra);
 
     const res = await fetch('/api/borrow', {
       method: 'POST',
@@ -654,7 +622,6 @@ export default function AdminPortalModal({
         maDocGia,
         maSach,
         ngayMuon: ngayMuonFormatted,
-        hanTra: hanTraFormatted,
       }),
     });
     const data = await res.json();
@@ -665,7 +632,6 @@ export default function AdminPortalModal({
       return;
     }
     setBorrowFormError('');
-    setBorrowForm((prev) => ({ ...prev, maSach, hanTra: '' }));
     showToast(data.message, data.mode === 'QUEUED' ? 'warning' : 'success');
     await onRefreshState();
   };
@@ -710,21 +676,35 @@ export default function AdminPortalModal({
     }
   };
 
-  // === SCR-A4: CAU HINH & LOG ===
+  // === SCR-A4: CAU HINH HE THONG ===
   const handleSaveConfig = async (e) => {
     e.preventDefault();
-    const res = await fetch('/api/system/config', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cfgForm),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      showToast(data.error || 'Không thể lưu cấu hình!', 'danger');
+    if (busy) return;
+
+    const rawStr = String(maxBorrowDaysInput ?? '').trim();
+    const parsedDays = Number(rawStr);
+    if (!rawStr || !Number.isInteger(parsedDays) || parsedDays < 1) {
+      showToast('Số ngày mượn tối đa phải là số nguyên dương (>= 1)!', 'danger');
       return;
     }
-    showToast(data.message, 'success');
-    await onRefreshState();
+
+    setBusy(true);
+    try {
+      const res = await fetch('/api/system/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ maxBorrowDays: parsedDays }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast(data.error || 'Không thể lưu cấu hình!', 'danger');
+        return;
+      }
+      showToast(data.message, 'success');
+      await onRefreshState();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -820,7 +800,7 @@ export default function AdminPortalModal({
                       onChange={(e) =>
                         setBookForm({ ...bookForm, tenSach: e.target.value })
                       }
-                      placeholder="Nhập tên sách..."
+                      placeholder="VD: Clean Code (khong dau)..."
                       required
                     />
                   </label>
@@ -832,7 +812,7 @@ export default function AdminPortalModal({
                       onChange={(e) =>
                         setBookForm({ ...bookForm, tacGia: e.target.value })
                       }
-                      placeholder="Tên tác giả..."
+                      placeholder="VD: Robert C. Martin (khong dau)..."
                       required
                     />
                   </label>
@@ -1240,7 +1220,7 @@ export default function AdminPortalModal({
                       onChange={(e) =>
                         setUserForm({ ...userForm, hoTen: e.target.value })
                       }
-                      placeholder="Nhập họ tên..."
+                      placeholder="VD: Nguyen Van A (khong dau)..."
                       required
                     />
                   </label>
@@ -1438,19 +1418,17 @@ export default function AdminPortalModal({
 
           {/* ================= PHAN HE 3: MUON / TRA & HANG DOI ================= */}
           {activeTab === 'borrows' && (() => {
-            const normalizedBookCode = String(borrowForm.maSach || '').trim().toUpperCase();
-            const matchedBorrowBook =
-              books.find((b) => b.maSach.toUpperCase() === normalizedBookCode) || null;
+            const maxBorrowDays = config?.maxBorrowDays ?? 14;
             const ngayMuonDisplay = isoToDDMMYYYY(borrowForm.ngayMuon);
-            const hanTraDisplay = isoToDDMMYYYY(borrowForm.hanTra);
+            const autoHanTraDisplay = addDaysToIsoDDMMYYYY(borrowForm.ngayMuon, maxBorrowDays);
 
             return (
               <div className="ws-section-stack">
-                {/* Form Yeu cau muon sach (da loai bo Cai dat Xu ly Tra sach) */}
+                {/* Form Lap phieu muon / Dang ky cho (han tra tu dong = ngay muon + so ngay muon toi da) */}
                 <form className="ws-form-card" onSubmit={handleCreateBorrow}>
-                  <h3>Yêu cầu mượn — Lập Phiếu Mượn / Đăng Ký Chờ</h3>
+                  <h3>Lập Phiếu Mượn / Đăng Ký Chờ</h3>
                   <p className="ws-form-desc">
-                    Nếu sách còn trên kệ sẽ lập phiếu mượn ngay theo hạn trả bạn nhập; nếu hết sách sẽ tự động xếp vào danh sách đặt chờ.
+                    Nếu sách còn trên kệ sẽ lập phiếu mượn ngay với hạn trả tự động tính bằng ngày mượn + {maxBorrowDays} ngày; nếu hết sách sẽ tự động xếp vào danh sách đặt chờ.
                   </p>
 
                   <div className="ws-form-row">
@@ -1475,28 +1453,11 @@ export default function AdminPortalModal({
                       </select>
                     </label>
 
-                    <label className="form-field">
-                      <span>Nhập mã sách</span>
-                      <input
-                        type="text"
-                        value={borrowForm.maSach}
-                        onChange={(e) => {
-                          setBorrowFormError('');
-                          setBorrowForm({
-                            ...borrowForm,
-                            maSach: e.target.value.toUpperCase(),
-                          });
-                        }}
-                        placeholder="VD: BK001"
-                        required
-                      />
-                    </label>
-
                     <label className="form-field flex-2">
                       <span>Chọn Sách</span>
                       <select
                         className="ws-select"
-                        value={matchedBorrowBook ? matchedBorrowBook.maSach : ''}
+                        value={borrowForm.maSach}
                         onChange={(e) => {
                           setBorrowFormError('');
                           setBorrowForm({
@@ -1505,13 +1466,6 @@ export default function AdminPortalModal({
                           });
                         }}
                       >
-                        {!matchedBorrowBook && (
-                          <option value="" disabled>
-                            {normalizedBookCode
-                              ? `-- Không tìm thấy mã "${normalizedBookCode}" trong kho --`
-                              : '-- Chọn sách từ danh sách --'}
-                          </option>
-                        )}
                         {books.map((b) => (
                           <option key={b.maSach} value={b.maSach}>
                             {b.maSach} — {getDisplayTitle(b)} (Còn {b.soLuongHienCo})
@@ -1548,25 +1502,18 @@ export default function AdminPortalModal({
 
                     <label className="form-field">
                       <span>
-                        Hạn trả sách{' '}
+                        Hạn trả dự kiến{' '}
                         <small className="ws-date-badge">
-                          {hanTraDisplay || 'Chưa chọn'}
+                          +{maxBorrowDays} ngày
                         </small>
                       </span>
                       <input
-                        type="date"
-                        className="ws-date-input"
-                        min={borrowForm.ngayMuon || '1900-01-01'}
-                        max="9999-12-31"
-                        value={borrowForm.hanTra}
-                        onChange={(e) => {
-                          setBorrowFormError('');
-                          setBorrowForm({
-                            ...borrowForm,
-                            hanTra: e.target.value,
-                          });
-                        }}
-                        required
+                        type="text"
+                        className="ws-readonly-date"
+                        value={autoHanTraDisplay || 'Chưa xác định'}
+                        readOnly
+                        tabIndex={-1}
+                        title={`Tự động tính = Ngày mượn + ${maxBorrowDays} ngày mượn tối đa`}
                       />
                     </label>
 
@@ -1759,102 +1706,35 @@ export default function AdminPortalModal({
             );
           })()}
 
-          {/* ================= PHAN HE 4: NHAT KY & CAU HINH HE THONG ================= */}
+          {/* ================= PHAN HE 4: CAU HINH & LICH SU THAO TAC ================= */}
           {activeTab === 'system' && (
             <div className="ws-section-stack">
-              <div className="ws-two-col-forms">
-                <form className="ws-form-card" onSubmit={handleSaveConfig}>
-                  <h3>Tham số Cấu hình Thư viện</h3>
-                  <p className="ws-form-desc">
-                    Điều chỉnh hạn mượn và khoảng năm xuất bản hợp lệ, lưu trực tiếp vào hệ thống.
-                  </p>
+              <form className="ws-form-card" onSubmit={handleSaveConfig}>
+                <h3>Tham số Cấu hình Thư viện</h3>
+                <p className="ws-form-desc">
+                  Điều chỉnh số ngày mượn tối đa và lưu trực tiếp vào hệ thống.
+                </p>
 
-                  <div className="ws-form-row">
-                    <label className="form-field">
-                      <span>Số ngày mượn tối đa</span>
-                      <input
-                        type="number"
-                        value={cfgForm.maxBorrowDays}
-                        onChange={(e) =>
-                          setCfgForm({
-                            ...cfgForm,
-                            maxBorrowDays: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </label>
-                    <label className="form-field">
-                      <span>Kích thước bảng băm (HashTable)</span>
-                      <input
-                        type="number"
-                        value={cfgForm.hashTableSize}
-                        onChange={(e) =>
-                          setCfgForm({
-                            ...cfgForm,
-                            hashTableSize: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </label>
-                  </div>
+                <div className="ws-form-row">
+                  <label className="form-field">
+                    <span>Số ngày mượn tối đa</span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={maxBorrowDaysInput}
+                      onChange={(e) => setMaxBorrowDaysInput(e.target.value)}
+                      required
+                    />
+                  </label>
 
-                  <div className="ws-form-row">
-                    <label className="form-field">
-                      <span>Năm xuất bản tối thiểu</span>
-                      <input
-                        type="number"
-                        value={cfgForm.minYear}
-                        onChange={(e) =>
-                          setCfgForm({ ...cfgForm, minYear: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
-                    <label className="form-field">
-                      <span>Năm xuất bản tối đa</span>
-                      <input
-                        type="number"
-                        value={cfgForm.maxYear}
-                        onChange={(e) =>
-                          setCfgForm({ ...cfgForm, maxYear: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
-                  </div>
-
-                  <button type="submit" className="primary-gold-btn">
-                    Lưu cấu hình hệ thống
-                  </button>
-                </form>
-
-                {/* Nhat ky file system.log */}
-                <div className="ws-form-card">
-                  <div className="ws-toolbar">
-                    <h3>Nhật ký hoạt động hệ thống</h3>
-                    <button
-                      type="button"
-                      className="ws-action-btn"
-                      onClick={fetchLogs}
-                    >
-                      Làm mới
+                  <div className="ws-form-btns">
+                    <button type="submit" className="primary-gold-btn" disabled={busy}>
+                      Lưu cấu hình hệ thống
                     </button>
                   </div>
-                  <div className="ws-log-box">
-                    {systemLogs.length === 0 ? (
-                      <div>Chưa có bản ghi nhật ký.</div>
-                    ) : (
-                      systemLogs.map((line, i) => (
-                        <div key={i} className="ws-log-line">
-                          {line}
-                        </div>
-                      ))
-                    )}
-                  </div>
                 </div>
-              </div>
+              </form>
 
               {/* Lich su giao dich toan he thong */}
               <div className="ws-subblock">

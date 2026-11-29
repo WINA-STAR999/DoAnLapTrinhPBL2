@@ -54,9 +54,11 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
 
     // 4. Xu ly theo so luong sach hien co tren gia
     if (sach->getSoLuongHienCo() > 0) {
-        // Bat buoc nguoi dung phai nhap han tra sach, khong tu dong tinh han tra
-        if (hanTra.empty()) {
-            throw ValidationException("Vui long nhap han tra sach hop le (DD/MM/YYYY)!", "BorrowService");
+        // Xac dinh han tra sach: neu khong truyen hanTra thi tu dong tinh = ngayMuon + maxBorrowDays trong config.ini
+        string hanTraApDung = hanTra;
+        if (hanTraApDung.empty()) {
+            int maxDays = ConfigManager::getInstance().getMaxBorrowDays();
+            hanTraApDung = DateUtils::addDays(ngayMuon, maxDays);
         }
 
         // Giam 1 quyen sach tren gia, dong thoi tang so luot muon len 1 de thong ke Top 10
@@ -64,9 +66,9 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
         sach->tangSoLuotMuon();
         bookRepo->saveToFile();
 
-        // Sinh ma giao dich moi va them vao TransactionRepository voi hanTra do nguoi dung nhap
+        // Sinh ma giao dich moi va them vao TransactionRepository
         string maGD = generateTransactionId();
-        GiaoDich gd(maGD, maDocGia, maSach, ngayMuon, hanTra, "CHUA_TRA", "DANG_MUON");
+        GiaoDich gd(maGD, maDocGia, maSach, ngayMuon, hanTraApDung, "CHUA_TRA", "DANG_MUON");
         transRepo->add(gd);
 
         // Day vao ngan xep LichSuGiaoDich (LIFO)
@@ -76,7 +78,7 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
 
         // Ghi nhat ky hoat dong
         if (logger != nullptr) {
-            logger->logInfo("BorrowService", "Muon sach thanh cong: " + maDocGia + " muon " + maSach + " (Ma GD: " + maGD + ", Han tra: " + hanTra + ")");
+            logger->logInfo("BorrowService", "Muon sach thanh cong: " + maDocGia + " muon " + maSach + " (Ma GD: " + maGD + ", Han tra: " + hanTraApDung + ")");
         }
 
         return transRepo->findById(maGD);

@@ -574,19 +574,16 @@ function aureliaCppBridgePlugin() {
             return;
           }
 
-          // 15. POST /api/system/config (ConfigManager - SCR-A4: 4 tham so)
+          // 15. POST /api/system/config (ConfigManager - SCR-A4: chi cho phep chinh sua maxBorrowDays)
           if (req.method === 'POST' && pathname === '/api/system/config') {
-            const { maxBorrowDays, minYear, maxYear, hashTableSize } = await readJsonBody(req);
+            const { maxBorrowDays } = await readJsonBody(req);
             const raw = await runCppBll([
               'update-config',
-              String(maxBorrowDays ?? 14),
-              String(minYear ?? 1900),
-              String(maxYear ?? 2026),
-              String(hashTableSize ?? 101),
+              String(maxBorrowDays ?? '').trim(),
             ]);
             if (raw.startsWith('OK|CONFIG_UPDATED|')) {
               res.statusCode = 200;
-              res.end(JSON.stringify({ ok: true, message: 'Đã lưu cấu hình hệ thống thành công!' }));
+              res.end(JSON.stringify({ ok: true, message: 'Đã lưu số ngày mượn tối đa thành công!' }));
             } else {
               res.statusCode = 400;
               res.end(JSON.stringify({ ok: false, error: extractError(raw, 'Không thể cập nhật cấu hình!') }));
@@ -594,22 +591,7 @@ function aureliaCppBridgePlugin() {
             return;
           }
 
-          // 18. GET /api/system/logs (FileLogger::readRecentLogs - SCR-A4)
-          if (req.method === 'GET' && pathname === '/api/system/logs') {
-            const raw = await runCppBll(['logs', '60']);
-            let logText = raw;
-            if (raw.includes('LOGS_BEGIN') && raw.includes('LOGS_END')) {
-              const s = raw.indexOf('LOGS_BEGIN') + 'LOGS_BEGIN'.length;
-              const e = raw.lastIndexOf('LOGS_END');
-              logText = raw.slice(s, e).trim();
-            }
-            const lines = logText.split(/\r?\n/).filter(Boolean);
-            res.statusCode = 200;
-            res.end(JSON.stringify({ ok: true, logs: lines }));
-            return;
-          }
-
-          // 19. POST /api/book/upload-image (BookService::saveBookImage -> BookRepository::saveImageFile)
+          // 16. POST /api/book/upload-image (BookService::saveBookImage -> BookRepository::saveImageFile)
           if (req.method === 'POST' && pathname === '/api/book/upload-image') {
             const { kind, fileName, dataBase64 } = await readJsonBody(req);
             const raw = await runCppBll(

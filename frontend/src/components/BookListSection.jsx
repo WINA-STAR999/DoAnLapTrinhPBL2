@@ -28,12 +28,17 @@ export default function BookListSection({
   waitQueue = [],
   onSelectBook,
 }) {
+  const catWrapRef = useRef(null);
   const sortWrapRef = useRef(null);
+  const [catDropdownOpen, setCatDropdownOpen] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
 
-  // Dong menu Sap xep khi click ra ngoai
+  // Dong menu The loai va Sap xep khi click ra ngoai
   useEffect(() => {
     const handleOutside = (e) => {
+      if (catWrapRef.current && !catWrapRef.current.contains(e.target)) {
+        setCatDropdownOpen(false);
+      }
       if (sortWrapRef.current && !sortWrapRef.current.contains(e.target)) {
         setSortDropdownOpen(false);
       }
@@ -121,12 +126,82 @@ export default function BookListSection({
 
             <span className="controls-divider" aria-hidden="true" />
 
+            {/* Dropdown chon The loai ngang hang voi Sap xep */}
+            <div ref={catWrapRef} className="sort-dropdown-wrap">
+              <button
+                type="button"
+                className={`sort-featured-btn ${selectedCategory !== 'ALL' ? 'has-sort' : ''}`}
+                onClick={() => {
+                  setCatDropdownOpen((v) => !v);
+                  setSortDropdownOpen(false);
+                }}
+              >
+                <svg
+                  className="sort-btn-icon"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3.5 5.5h13M5.5 10h9M7.5 14.5h5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span className="sort-btn-prefix">Thể loại:</span>
+                <span className="sort-btn-value">
+                  {selectedCategory === 'ALL' ? 'Tất cả' : getDisplayGenre(selectedCategory)}
+                </span>
+                <svg viewBox="0 0 12 12" className="caret-icon">
+                  <path
+                    d="M2.5 4.5 6 8l3.5-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
+                </svg>
+              </button>
+
+              {catDropdownOpen && (
+                <div className="sort-dropdown-menu">
+                  <button
+                    type="button"
+                    className={`dropdown-item ${selectedCategory === 'ALL' ? 'active' : ''}`}
+                    onClick={() => {
+                      onSelectCategory('ALL');
+                      setCatDropdownOpen(false);
+                    }}
+                  >
+                    <span>Tất cả thể loại</span>
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`dropdown-item ${selectedCategory === cat ? 'active' : ''}`}
+                      onClick={() => {
+                        onSelectCategory(cat);
+                        setCatDropdownOpen(false);
+                      }}
+                    >
+                      <span>{getDisplayGenre(cat)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Cum Sap xep tach rieng va noi bat hon */}
             <div ref={sortWrapRef} className="sort-dropdown-wrap">
               <button
                 type="button"
                 className={`sort-featured-btn ${sortChoice > 0 ? 'has-sort' : ''}`}
-                onClick={() => setSortDropdownOpen((v) => !v)}
+                onClick={() => {
+                  setSortDropdownOpen((v) => !v);
+                  setCatDropdownOpen(false);
+                }}
               >
                 <svg
                   className="sort-btn-icon"

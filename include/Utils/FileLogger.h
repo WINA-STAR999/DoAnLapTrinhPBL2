@@ -33,9 +33,6 @@ public:
     void logWarning(const string& module, const string& message) override;
     void logError(const string& module, const string& message) override;
 
-    // Doc nguoc maxLines dong log gan nhat phuc vu man hinh quan tri SCR-A4
-    string readRecentLogs(int maxLines = 50);
-
     // Getter va Setter cho duong dan file log
     const string& getLogFilePath() const;
     void setLogFilePath(const string& path);

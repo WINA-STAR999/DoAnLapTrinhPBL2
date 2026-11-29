@@ -3,12 +3,24 @@
 
 #include "../Models/Sach.h"
 #include "../Models/NguoiDung.h"
+#include "../Models/ThuThu.h"
 #include "../Exceptions/LibraryException.h"
 #include "../Utils/ConfigManager.h"
 #include "../Utils/DateUtils.h"
 #include <string>
 
 using namespace std;
+
+// Ham phu kiem tra chuoi chi chua ky tu ASCII in duoc (khong chua tieng Viet co dau)
+inline bool isAsciiPrintableText(const string& str) {
+    for (int i = 0; i < (int)str.length(); i++) {
+        unsigned char c = (unsigned char)str[i];
+        if (c < 32 || c > 126) {
+            return false;
+        }
+    }
+    return true;
+}
 
 // 1. Validator kiem tra tinh hop le cua du lieu Sach
 class BookValidator {
@@ -49,7 +61,7 @@ public:
             }
         }
 
-        // Kiem tra ten sach khong duoc rong va khong chua dau '|'
+        // Kiem tra ten sach khong duoc rong, khong chua dau '|' va chi dung ky tu khong dau
         string ten = s.getTenSach();
         if (ten.empty()) {
             throw ValidationException("Ten sach khong duoc de trong!", "BookValidator");
@@ -57,8 +69,11 @@ public:
         if (ten.find('|') != string::npos) {
             throw ValidationException("Ten sach khong duoc chua ky tu '|'!", "BookValidator");
         }
+        if (!isAsciiPrintableText(ten)) {
+            throw ValidationException("Ten sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
+        }
 
-        // Kiem tra tac gia khong duoc rong va khong chua dau '|'
+        // Kiem tra tac gia khong duoc rong, khong chua dau '|' va chi dung ky tu khong dau
         string tg = s.getTacGia();
         if (tg.empty()) {
             throw ValidationException("Tac gia khong duoc de trong!", "BookValidator");
@@ -66,14 +81,20 @@ public:
         if (tg.find('|') != string::npos) {
             throw ValidationException("Tac gia khong duoc chua ky tu '|'!", "BookValidator");
         }
+        if (!isAsciiPrintableText(tg)) {
+            throw ValidationException("Ten tac gia chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
+        }
 
-        // Kiem tra the loai khong duoc rong va khong chua dau '|'
+        // Kiem tra the loai khong duoc rong, khong chua dau '|' va chi dung ky tu khong dau
         string tl = s.getTheLoai();
         if (tl.empty()) {
             throw ValidationException("The loai sach khong duoc de trong!", "BookValidator");
         }
         if (tl.find('|') != string::npos) {
             throw ValidationException("The loai sach khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isAsciiPrintableText(tl)) {
+            throw ValidationException("The loai sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
         }
 
         // Kiem tra nam xuat ban nam trong khoang cau hinh [minYear, maxYear]
@@ -167,13 +188,16 @@ public:
             }
         }
 
-        // Kiem tra ho ten va mat khau
+        // Kiem tra ho ten, mat khau va ca truc (neu la ThuThu) chi dung ky tu khong dau
         string ten = u.getHoTen();
         if (ten.empty()) {
             throw ValidationException("Ho ten nguoi dung khong duoc de trong!", "ReaderValidator");
         }
         if (ten.find('|') != string::npos) {
             throw ValidationException("Ho ten khong duoc chua ky tu '|'!", "ReaderValidator");
+        }
+        if (!isAsciiPrintableText(ten)) {
+            throw ValidationException("Ho ten chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "ReaderValidator");
         }
 
         string mk = u.getMatKhau();
@@ -182,6 +206,25 @@ public:
         }
         if (mk.find('|') != string::npos) {
             throw ValidationException("Mat khau khong duoc chua ky tu '|'!", "ReaderValidator");
+        }
+        if (!isAsciiPrintableText(mk)) {
+            throw ValidationException("Mat khau chi duoc su dung ky tu khong dau!", "ReaderValidator");
+        }
+
+        if (u.layVaiTro() == "ADMIN") {
+            const ThuThu* admin = dynamic_cast<const ThuThu*>(&u);
+            if (admin != nullptr) {
+                string ca = admin->getCaTruc();
+                if (ca.empty()) {
+                    throw ValidationException("Ca truc thu thu khong duoc de trong!", "ReaderValidator");
+                }
+                if (ca.find('|') != string::npos) {
+                    throw ValidationException("Ca truc khong duoc chua ky tu '|'!", "ReaderValidator");
+                }
+                if (!isAsciiPrintableText(ca)) {
+                    throw ValidationException("Ca truc chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "ReaderValidator");
+                }
+            }
         }
     }
 };

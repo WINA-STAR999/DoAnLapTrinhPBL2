@@ -125,6 +125,9 @@ void ReaderService::changePassword(const string& maND, const string& oldPass, co
     if (newPass.empty() || newPass.find('|') != string::npos) {
         throw ValidationException("Mat khau moi khong duoc de trong va khong chua ky tu '|'!", "ReaderService");
     }
+    if (!isAsciiPrintableText(newPass)) {
+        throw ValidationException("Mat khau moi chi duoc su dung ky tu khong dau!", "ReaderService");
+    }
 
     // Dat mat khau moi va dong bo xuong file
     user->setMatKhau(newPass);
@@ -146,6 +149,9 @@ void ReaderService::updateProfile(const string& maND, const string& newName, con
     // Kiem tra hop le ho ten
     if (newName.empty() || newName.find('|') != string::npos) {
         throw ValidationException("Ho ten khong duoc de trong va khong chua ky tu '|'!", "ReaderService");
+    }
+    if (!isAsciiPrintableText(newName)) {
+        throw ValidationException("Ho ten chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "ReaderService");
     }
 
     // Kiem tra hop le so dien thoai

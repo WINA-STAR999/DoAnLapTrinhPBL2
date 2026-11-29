@@ -7,19 +7,43 @@
 
 using namespace std;
 
-// 1. Chien luoc sap xep sach theo Tua de (A-Z tang dan)
+// Ham phu chuyen chuoi ASCII ve chu thuong de so sanh A-Z khong phan biet hoa thuong
+inline string toLowerAsciiForSort(const string& str) {
+    string ketQua = "";
+    for (int i = 0; i < (int)str.length(); i++) {
+        char c = str[i];
+        if (c >= 'A' && c <= 'Z') {
+            ketQua += (char)(c + 32);
+        } else {
+            ketQua += c;
+        }
+    }
+    return ketQua;
+}
+
+// 1. Chien luoc sap xep sach theo Tua de (A-Z tang dan, khong phan biet hoa thuong)
 class SortByTitleStrategy : public ISortStrategy<Sach> {
 public:
     bool shouldComeBefore(const Sach& a, const Sach& b) const override {
-        return a.getTenSach() < b.getTenSach();
+        string tenA = toLowerAsciiForSort(a.getTenSach());
+        string tenB = toLowerAsciiForSort(b.getTenSach());
+        if (tenA != tenB) {
+            return tenA < tenB;
+        }
+        return a.getMaSach() < b.getMaSach();
     }
 };
 
-// 2. Chien luoc sap xep sach theo Tac gia (A-Z tang dan)
+// 2. Chien luoc sap xep sach theo Tac gia (A-Z tang dan, khong phan biet hoa thuong)
 class SortByAuthorStrategy : public ISortStrategy<Sach> {
 public:
     bool shouldComeBefore(const Sach& a, const Sach& b) const override {
-        return a.getTacGia() < b.getTacGia();
+        string tgA = toLowerAsciiForSort(a.getTacGia());
+        string tgB = toLowerAsciiForSort(b.getTacGia());
+        if (tgA != tgB) {
+            return tgA < tgB;
+        }
+        return toLowerAsciiForSort(a.getTenSach()) < toLowerAsciiForSort(b.getTenSach());
     }
 };
 
@@ -56,7 +80,7 @@ public:
         if (a.getSoLuotMuon() != b.getSoLuotMuon()) {
             return a.getSoLuotMuon() > b.getSoLuotMuon();
         }
-        return a.getTenSach() < b.getTenSach();
+        return toLowerAsciiForSort(a.getTenSach()) < toLowerAsciiForSort(b.getTenSach());
     }
 };
 

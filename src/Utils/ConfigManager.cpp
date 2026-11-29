@@ -5,12 +5,9 @@
 
 using namespace std;
 
-// Khoi tao gia tri mac dinh cho cac tham so he thong
+// Khoi tao gia tri mac dinh cho tham so he thong
 ConfigManager::ConfigManager() {
     maxBorrowDays = 14;
-    hashTableSize = 101;
-    minYear = 1900;
-    maxYear = 2026;
 
     booksPath = "data/books.txt";
     readersPath = "data/readers.txt";
@@ -81,19 +78,10 @@ void ConfigManager::loadFromFile(const string& filePath) {
         // Gan gia tri vao tung thuoc tinh tuong ung
         if (khoa == "MAX_BORROW_DAYS") {
             try {
-                maxBorrowDays = stoi(giaTri);
-            } catch (...) {}
-        } else if (khoa == "HASH_TABLE_SIZE") {
-            try {
-                hashTableSize = stoi(giaTri);
-            } catch (...) {}
-        } else if (khoa == "MIN_YEAR") {
-            try {
-                minYear = stoi(giaTri);
-            } catch (...) {}
-        } else if (khoa == "MAX_YEAR") {
-            try {
-                maxYear = stoi(giaTri);
+                int giaTriSo = stoi(giaTri);
+                if (giaTriSo >= 1) {
+                    maxBorrowDays = giaTriSo;
+                }
             } catch (...) {}
         } else if (khoa == "BOOKS_PATH" || khoa == "BOOKS_FILE") {
             if (!giaTri.empty()) booksPath = giaTri;
@@ -122,9 +110,6 @@ void ConfigManager::saveToFile(const string& filePath) {
     configPath = filePath;
     file << "# Cau hinh tham so he thong Quan ly Thu vien PBL 2\n";
     file << "MAX_BORROW_DAYS=" << maxBorrowDays << "\n";
-    file << "HASH_TABLE_SIZE=" << hashTableSize << "\n";
-    file << "MIN_YEAR=" << minYear << "\n";
-    file << "MAX_YEAR=" << maxYear << "\n";
     file << "BOOKS_PATH=" << booksPath << "\n";
     file << "READERS_PATH=" << readersPath << "\n";
     file << "TRANSACTIONS_PATH=" << transactionsPath << "\n";
@@ -141,31 +126,22 @@ int ConfigManager::getMaxBorrowDays() const {
 }
 
 void ConfigManager::setMaxBorrowDays(int value) {
+    if (value < 1) {
+        throw ValidationException("So ngay muon toi da phai lon hon hoac bang 1!", "ConfigManager");
+    }
     maxBorrowDays = value;
 }
 
 int ConfigManager::getHashTableSize() const {
-    return hashTableSize;
-}
-
-void ConfigManager::setHashTableSize(int value) {
-    hashTableSize = value;
+    return FIXED_HASH_TABLE_SIZE;
 }
 
 int ConfigManager::getMinYear() const {
-    return minYear;
-}
-
-void ConfigManager::setMinYear(int value) {
-    minYear = value;
+    return FIXED_MIN_YEAR;
 }
 
 int ConfigManager::getMaxYear() const {
-    return maxYear;
-}
-
-void ConfigManager::setMaxYear(int value) {
-    maxYear = value;
+    return FIXED_MAX_YEAR;
 }
 
 const string& ConfigManager::getBooksPath() const {

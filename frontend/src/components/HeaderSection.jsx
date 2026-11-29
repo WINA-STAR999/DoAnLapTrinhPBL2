@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getDisplayGenre } from '../utils/bookArtGenerator.js';
 
 const SEARCH_SCOPES = [
   {
@@ -38,14 +37,12 @@ export default function HeaderSection({
   onOpenStage2Info,
 }) {
   const headerRef = useRef(null);
-  const [catOpen, setCatOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [scopeOpen, setScopeOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const closeAllMenus = () => {
-    setCatOpen(false);
     setAdminOpen(false);
     setScopeOpen(false);
     setNotifOpen(false);
@@ -130,53 +127,6 @@ export default function HeaderSection({
           >
             Kho sách
           </button>
-
-          {/* Dropdown The loai */}
-          <div
-            className="nav-dropdown-wrap"
-            onMouseEnter={() => setCatOpen(true)}
-            onMouseLeave={() => setCatOpen(false)}
-          >
-            <button
-              type="button"
-              className={`nav-link has-caret ${selectedCategory !== 'ALL' ? 'active' : ''}`}
-              onClick={() => setCatOpen((v) => !v)}
-            >
-              <span>Thể loại</span>
-              <svg viewBox="0 0 12 12" className="caret-icon">
-                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-            </button>
-            {catOpen && (
-              <div className="nav-dropdown-menu">
-                <button
-                  type="button"
-                  className={`dropdown-item ${selectedCategory === 'ALL' ? 'active' : ''}`}
-                  onClick={() => {
-                    onSelectCategory('ALL');
-                    setCatOpen(false);
-                    onNavigateSection('collection');
-                  }}
-                >
-                  <span>Tất cả thể loại</span>
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`dropdown-item ${selectedCategory === cat ? 'active' : ''}`}
-                    onClick={() => {
-                      onSelectCategory(cat);
-                      setCatOpen(false);
-                      onNavigateSection('collection');
-                    }}
-                  >
-                    <span>{getDisplayGenre(cat)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* Muc Sach cua toi (Hien thi khi dang nhap READER) */}
           {currentUser && currentUser.vaiTro === 'READER' && (

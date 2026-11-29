@@ -245,7 +245,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 4b. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh qua BorrowService::approveWaitlistRequest
+        // 5. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh qua BorrowService::approveWaitlistRequest
         if (action == "approve-waitlist") {
             if (argc < 5) {
                 cout << "ERR|Thieu ma doc gia hoac ma sach can xac nhan!\n";
@@ -267,7 +267,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 5. Tra cuu nhanh Ma sach, Ma giao dich hoac Ma nguoi dung O(1) qua BookService, BorrowService, ReaderService
+        // 6. Tra cuu nhanh Ma sach, Ma giao dich hoac Ma nguoi dung O(1) qua BookService, BorrowService, ReaderService
         if (action == "lookup") {
             if (argc < 4) {
                 cout << "ERR|Vui long nhap ma can tra cuu!\n";
@@ -293,7 +293,7 @@ int handleApiCommand(int argc, char* argv[],
             return 1;
         }
 
-        // 6. Them sach moi qua BookService::addBook
+        // 7. Them sach moi qua BookService::addBook
         if (action == "add-book") {
             if (argc < 11) {
                 cout << "ERR|Thieu thong tin sach can them!\n";
@@ -317,7 +317,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 7. Cap nhat thong tin sach qua BookService::updateBook
+        // 8. Cap nhat thong tin sach qua BookService::updateBook
         if (action == "update-book") {
             if (argc < 11) {
                 cout << "ERR|Thieu thong tin sach can cap nhat!\n";
@@ -346,7 +346,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 8. Xoa sach qua BookService::deleteBook
+        // 9. Xoa sach qua BookService::deleteBook
         if (action == "delete-book") {
             if (argc < 4) {
                 cout << "ERR|Thieu ma sach can xoa!\n";
@@ -358,14 +358,14 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 9. Hoan tac thao tac kho sach qua BookService::undoLastAction
+        // 10. Hoan tac thao tac kho sach qua BookService::undoLastAction
         if (action == "undo-book") {
             bookService.undoLastAction();
             cout << "OK|UNDONE|" << bookService.getUndoCount() << "\n";
             return 0;
         }
 
-        // 10. Them nguoi dung moi qua UserFactory va ReaderService::addReader
+        // 11. Them nguoi dung moi qua UserFactory va ReaderService::addReader
         if (action == "add-reader") {
             if (argc < 8) {
                 cout << "ERR|Thieu thong tin nguoi dung!\n";
@@ -397,7 +397,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 11. Cap nhat nguoi dung qua ReaderService::updateReader
+        // 12. Cap nhat nguoi dung qua ReaderService::updateReader
         if (action == "update-reader") {
             if (argc < 8) {
                 cout << "ERR|Thieu thong tin nguoi dung can cap nhat!\n";
@@ -432,7 +432,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 12. Xoa nguoi dung qua ReaderService::deleteReader
+        // 13. Xoa nguoi dung qua ReaderService::deleteReader
         if (action == "delete-reader") {
             if (argc < 4) {
                 cout << "ERR|Thieu ma nguoi dung can xoa!\n";
@@ -444,7 +444,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 13. Cap nhat ho so ca nhan qua ReaderService::updateProfile
+        // 14. Cap nhat ho so ca nhan qua ReaderService::updateProfile
         if (action == "update-profile") {
             if (argc < 6) {
                 cout << "ERR|Thieu thong tin ho so!\n";
@@ -473,36 +473,28 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 15. Cap nhat cau hinh qua ConfigManager (4 tham so: MAX_BORROW_DAYS, MIN_YEAR, MAX_YEAR, HASH_TABLE_SIZE)
+        // 16. Cap nhat cau hinh qua ConfigManager (chi cho phep chinh sua MAX_BORROW_DAYS)
         if (action == "update-config") {
-            if (argc < 6) {
-                cout << "ERR|Thieu tham so cau hinh!\n";
+            if (argc < 4) {
+                cout << "ERR|Thieu tham so so ngay muon toi da!\n";
                 return 1;
             }
-            config.setMaxBorrowDays(atoi(argv[3]));
-            config.setMinYear(atoi(argv[4]));
-            config.setMaxYear(atoi(argv[5]));
-            if (argc >= 7) {
-                int hSize = atoi(argv[6]);
-                if (hSize > 0) {
-                    config.setHashTableSize(hSize);
+            string rawDays = argv[3];
+            if (rawDays.empty()) {
+                cout << "ERR|So ngay muon toi da phai la so nguyen duong (>= 1)!\n";
+                return 1;
+            }
+            for (int i = 0; i < (int)rawDays.length(); i++) {
+                if (rawDays[i] < '0' || rawDays[i] > '9') {
+                    cout << "ERR|So ngay muon toi da phai la so nguyen duong (>= 1)!\n";
+                    return 1;
                 }
             }
+            int soNgayMuonToiDa = atoi(rawDays.c_str());
+            config.setMaxBorrowDays(soNgayMuonToiDa);
             config.saveToFile("data/config.ini");
-            logger.logInfo("ConfigManager", "Cap nhat tham so data/config.ini thanh cong");
-            cout << "OK|CONFIG_UPDATED|"
-                 << config.getMaxBorrowDays() << "|"
-                 << config.getMinYear() << "|"
-                 << config.getMaxYear() << "|"
-                 << config.getHashTableSize() << "\n";
-            return 0;
-        }
-
-        // 16. Doc nhat ky he thong qua FileLogger::readRecentLogs
-        if (action == "logs") {
-            int maxLines = (argc >= 4) ? atoi(argv[3]) : 60;
-            string logsText = logger.readRecentLogs(maxLines);
-            cout << "OK|LOGS_BEGIN\n" << logsText << "\nLOGS_END\n";
+            logger.logInfo("ConfigManager", "Cap nhat MAX_BORROW_DAYS=" + to_string(soNgayMuonToiDa) + " vao data/config.ini thanh cong");
+            cout << "OK|CONFIG_UPDATED|" << config.getMaxBorrowDays() << "\n";
             return 0;
         }
 
@@ -522,7 +514,7 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
-        // 20. Luu file anh bia / anh gay qua BookService::saveBookImage -> BookRepository::saveImageFile
+        // 18. Luu file anh bia / anh gay qua BookService::saveBookImage -> BookRepository::saveImageFile
         // Du lieu Base64 cua anh duoc doc tu luong nhap chuan (stdin) de ho tro file dung luong lon
         if (action == "save-book-image") {
             if (argc < 5) {

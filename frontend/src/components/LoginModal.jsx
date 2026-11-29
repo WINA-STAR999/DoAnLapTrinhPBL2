@@ -4,20 +4,20 @@ const QUICK_ACCOUNTS = [
   {
     maND: 'RD001',
     matKhau: 'pass123',
-    label: 'RD001 · Trần Ngọc Hiếu',
+    label: 'RD001 · Tran Ngoc Hieu',
     role: 'Độc giả',
   },
   {
     maND: 'RD002',
     matKhau: 'pass123',
-    label: 'RD002 · Lê Thị Mai',
+    label: 'RD002 · Le Thi Mai',
     role: 'Độc giả',
   },
   {
     maND: 'AD001',
     matKhau: 'admin123',
-    label: 'AD001 · Nguyễn Thành Hưng',
-    role: 'Thủ thư (Ca Sáng)',
+    label: 'AD001 · Nguyen Thanh Hung',
+    role: 'Thủ thư (Ca Sang)',
   },
 ];
 

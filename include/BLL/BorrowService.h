@@ -42,7 +42,7 @@ public:
     BorrowService& operator=(const BorrowService&) = delete;
 
     // 1. Muon sach:
-    // - Neu sach con: lap phieu muon DANG_MUON voi hanTra do nguoi dung nhap, giam soLuongHienCo, ghi nhan LichSuGiaoDich
+    // - Neu sach con: lap phieu muon DANG_MUON (tu tinh hanTra = ngayMuon + maxBorrowDays neu hanTra rong), giam soLuongHienCo, ghi nhan LichSuGiaoDich
     // - Neu sach het tren gia (soLuongHienCo == 0): tu dong dua vao hang doi waitQueue neu autoEnqueueIfOut = true
     GiaoDich* borrowBook(const string& maDocGia, const string& maSach,
                          const string& ngayMuon, const string& hanTra = "",

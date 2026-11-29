@@ -1,6 +1,5 @@
 #include "../../include/Utils/FileLogger.h"
 #include <fstream>
-#include <sstream>
 #include <ctime>
 
 using namespace std;
@@ -50,46 +49,6 @@ void FileLogger::logWarning(const string& module, const string& message) {
 
 void FileLogger::logError(const string& module, const string& message) {
     writeLog("ERROR", module, message);
-}
-
-// Doc toi da maxLines dong log gan nhat tu file system.log
-string FileLogger::readRecentLogs(int maxLines) {
-    ifstream file(logFilePath);
-    if (!file.is_open()) {
-        return "";
-    }
-
-    // Buoc 1: Dem tong so dong hien co trong file log
-    int tongSoDong = 0;
-    string dong;
-    while (getline(file, dong)) {
-        tongSoDong++;
-    }
-
-    // Buoc 2: Dong file va mo lai de doc tu dau (dam bao reset toan bo co stream va vi tri doc)
-    file.close();
-    file.open(logFilePath);
-    if (!file.is_open()) {
-        return "";
-    }
-
-    // Tinh so dong can bo qua de lay duoc maxLines dong cuoi cung
-    int soDongBoQua = 0;
-    if (tongSoDong > maxLines) {
-        soDongBoQua = tongSoDong - maxLines;
-    }
-
-    int dongHienTai = 0;
-    ostringstream oss;
-    while (getline(file, dong)) {
-        if (dongHienTai >= soDongBoQua) {
-            oss << dong << "\n";
-        }
-        dongHienTai++;
-    }
-
-    file.close();
-    return oss.str();
 }
 
 const string& FileLogger::getLogFilePath() const {

@@ -478,7 +478,7 @@ string BookService::saveBookImage(const string& loaiAnh, const string& tenFileGo
 
     int doDaiChuoi = (int)duLieuBase64.length() - viTriBatDau;
     if (doDaiChuoi <= 0) {
-        throw ValidationException("Du lieu anh Base64 bị trống!", "BookService");
+        throw ValidationException("Du lieu anh Base64 bi trong!", "BookService");
     }
 
     // Cap phat mang byte tho de chua du lieu sau khi giai ma Base64
