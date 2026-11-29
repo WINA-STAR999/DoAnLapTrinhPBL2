@@ -3,6 +3,20 @@
 
 using namespace std;
 
+// Ham phu tro chuyen chuoi ky tu ASCII ve chu thuong de tim kiem khong phan biet hoa thuong
+static string toLowerReaderStr(const string& str) {
+    string ketQua = "";
+    for (int i = 0; i < (int)str.length(); i++) {
+        char c = str[i];
+        if (c >= 'A' && c <= 'Z') {
+            ketQua += (char)(c + 32);
+        } else {
+            ketQua += c;
+        }
+    }
+    return ketQua;
+}
+
 // Ham khoi tao nhan cac phu thuoc qua Dependency Injection
 ReaderService::ReaderService(ReaderRepository* rRepo, TransactionRepository* tRepo, ILogger* log)
     : readerRepo(rRepo), transRepo(tRepo), logger(log) {}
@@ -158,6 +172,58 @@ void ReaderService::updateProfile(const string& maND, const string& newName, con
 // 7. Tra cuu nguoi dung theo ma trong O(1)
 NguoiDung* ReaderService::getReaderById(const string& maND) const {
     return readerRepo->findById(maND);
+}
+
+// 7a. Tim kiem nguoi dung theo chuoi con Ma tai khoan (duyet tuyen tinh O(n))
+void ReaderService::searchByIdContains(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerReaderStr(keyword);
+
+    // Duyet qua tung node trong danh sach lien ket doi cua ReaderRepository
+    Node<NguoiDung*>* curr = readerRepo->getUserList().getHead();
+    while (curr != nullptr) {
+        if (curr->data != nullptr) {
+            string maLower = toLowerReaderStr(curr->data->getMaND());
+            if (maLower.find(kwLower) != string::npos) {
+                resultList.insertTail(curr->data);
+            }
+        }
+        curr = curr->next;
+    }
+}
+
+// 7b. Tim kiem nguoi dung theo Ho va ten (duyet tuyen tinh O(n), khong phan biet hoa thuong)
+void ReaderService::searchByName(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerReaderStr(keyword);
+
+    Node<NguoiDung*>* curr = readerRepo->getUserList().getHead();
+    while (curr != nullptr) {
+        if (curr->data != nullptr) {
+            string tenLower = toLowerReaderStr(curr->data->getHoTen());
+            if (tenLower.find(kwLower) != string::npos) {
+                resultList.insertTail(curr->data);
+            }
+        }
+        curr = curr->next;
+    }
+}
+
+// 7c. Tim kiem nguoi dung theo So dien thoai (duyet tuyen tinh O(n))
+void ReaderService::searchByPhone(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerReaderStr(keyword);
+
+    Node<NguoiDung*>* curr = readerRepo->getUserList().getHead();
+    while (curr != nullptr) {
+        if (curr->data != nullptr) {
+            string sdtLower = toLowerReaderStr(curr->data->getSoDienThoai());
+            if (sdtLower.find(kwLower) != string::npos) {
+                resultList.insertTail(curr->data);
+            }
+        }
+        curr = curr->next;
+    }
 }
 
 // 8. Lay toan bo danh sach nguoi dung

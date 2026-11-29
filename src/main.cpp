@@ -515,6 +515,83 @@ int handleApiCommand(int argc, char* argv[],
             return 0;
         }
 
+        // 19. Tra cuu tai khoan theo tieu chi (id, name, phone) qua ReaderService
+        if (action == "search-readers") {
+            string scope = "id";
+            if (argc >= 4 && string(argv[3]) != "") {
+                scope = argv[3];
+            }
+            string keyword = "";
+            if (argc >= 5 && string(argv[4]) != "__ALL__") {
+                keyword = argv[4];
+            }
+
+            if (keyword == "") {
+                cout << "SEARCH_MODE|ALL\n";
+                const DoublyLinkedList<NguoiDung*>& allUsers = readerService.getAllUsers();
+                Node<NguoiDung*>* uNode = allUsers.getHead();
+                while (uNode != nullptr) {
+                    if (uNode->data != nullptr) {
+                        cout << "USER|" << uNode->data->serializeToFile() << "\n";
+                    }
+                    uNode = uNode->next;
+                }
+                return 0;
+            }
+
+            if (scope == "id") {
+                // Uu tien tra cuu chinh xac O(1) qua HashTable; neu khong khop hoan toan thi tim chuoi con O(n)
+                NguoiDung* exactUser = readerService.getReaderById(toUpperAscii(keyword));
+                if (exactUser != nullptr) {
+                    cout << "SEARCH_MODE|HASH_O1\n";
+                    cout << "USER|" << exactUser->serializeToFile() << "\n";
+                } else {
+                    cout << "SEARCH_MODE|LINEAR_ON\n";
+                    DoublyLinkedList<NguoiDung*> foundList;
+                    readerService.searchByIdContains(keyword, foundList);
+                    Node<NguoiDung*>* uNode = foundList.getHead();
+                    while (uNode != nullptr) {
+                        if (uNode->data != nullptr) {
+                            cout << "USER|" << uNode->data->serializeToFile() << "\n";
+                        }
+                        uNode = uNode->next;
+                    }
+                }
+                return 0;
+            }
+
+            if (scope == "name") {
+                cout << "SEARCH_MODE|LINEAR_ON\n";
+                DoublyLinkedList<NguoiDung*> foundList;
+                readerService.searchByName(keyword, foundList);
+                Node<NguoiDung*>* uNode = foundList.getHead();
+                while (uNode != nullptr) {
+                    if (uNode->data != nullptr) {
+                        cout << "USER|" << uNode->data->serializeToFile() << "\n";
+                    }
+                    uNode = uNode->next;
+                }
+                return 0;
+            }
+
+            if (scope == "phone") {
+                cout << "SEARCH_MODE|LINEAR_ON\n";
+                DoublyLinkedList<NguoiDung*> foundList;
+                readerService.searchByPhone(keyword, foundList);
+                Node<NguoiDung*>* uNode = foundList.getHead();
+                while (uNode != nullptr) {
+                    if (uNode->data != nullptr) {
+                        cout << "USER|" << uNode->data->serializeToFile() << "\n";
+                    }
+                    uNode = uNode->next;
+                }
+                return 0;
+            }
+
+            cout << "ERR|Hinh thuc tra cuu khong hop le: " << scope << "\n";
+            return 1;
+        }
+
         cout << "ERR|Lenh API khong hop le: " << action << "\n";
         return 1;
     } catch (const LibraryException& e) {

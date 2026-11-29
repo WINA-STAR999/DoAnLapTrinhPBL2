@@ -1097,6 +1097,11 @@ input {
   min-width: 230px;
 }
 
+.sort-dropdown-menu.align-left {
+  left: 0;
+  right: auto;
+}
+
 .footer-copyright {
   font-size: 12px;
   color: var(--text-secondary);
@@ -2031,6 +2036,12 @@ input {
   gap: 12px;
 }
 
+.ws-list-toolbar {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
 .ws-toolbar-left {
   display: flex;
   align-items: center;
@@ -2053,6 +2064,19 @@ input {
 
 .ws-search-input:focus {
   border-color: var(--accent);
+}
+
+.ws-user-search-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ws-search-scope-select {
+  height: 36px;
+  min-width: 165px;
+  font-size: 13px;
 }
 
 .ws-inline-form {

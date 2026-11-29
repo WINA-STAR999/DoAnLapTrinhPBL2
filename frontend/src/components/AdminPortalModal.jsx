@@ -8,6 +8,33 @@ import {
 const DEFAULT_COVER_PATH = 'data/images/covers/default_cover.png';
 const DEFAULT_SPINE_PATH = 'data/images/spines/default_spine.png';
 
+const SORT_STRATEGIES = [
+  { value: 0, label: 'Mặc định (Thứ tự kho)' },
+  { value: 1, label: 'Tên sách (A → Z)' },
+  { value: 2, label: 'Tác giả (A → Z)' },
+  { value: 3, label: 'Năm xuất bản (Mới nhất)' },
+  { value: 4, label: 'Tồn kho (Nhiều nhất)' },
+  { value: 5, label: 'Lượt mượn (Cao nhất)' },
+];
+
+const USER_SEARCH_SCOPES = [
+  {
+    value: 'id',
+    label: 'Theo mã tài khoản',
+    placeholder: 'Nhập mã tài khoản (VD: RD001, AD001)...',
+  },
+  {
+    value: 'name',
+    label: 'Theo họ và tên',
+    placeholder: 'Nhập họ và tên (VD: Tran Ngoc Hieu)...',
+  },
+  {
+    value: 'phone',
+    label: 'Theo số điện thoại',
+    placeholder: 'Nhập số điện thoại (VD: 0905111222)...',
+  },
+];
+
 function extractFileName(filePath, fallbackName) {
   const cleaned = String(filePath || '').trim().replace(/\\/g, '/');
   if (!cleaned) return fallbackName;
@@ -88,15 +115,19 @@ export default function AdminPortalModal({
   transactions = [],
   waitQueue = [],
   historyStack = [],
-  reverseTraversal = false,
-  onToggleReverseTraversal,
+  sortChoice = 0,
+  onSortChange,
   onRefreshState,
   showToast,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab); // 'books' | 'readers' | 'borrows' | 'system'
   const [busy, setBusy] = useState(false);
-  const [lookupUserCode, setLookupUserCode] = useState('');
-  const [lookedUpUser, setLookedUpUser] = useState(null);
+  const [lookupUserScope, setLookupUserScope] = useState('id');
+  const [lookupUserQuery, setLookupUserQuery] = useState('');
+  const [userSearchResult, setUserSearchResult] = useState(null);
+  const userSearchInputRef = useRef(null);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const sortWrapRef = useRef(null);
 
   const createDefaultBookForm = (list = books) => ({
     maSach: getNextBookCode(list),
@@ -227,32 +258,98 @@ export default function AdminPortalModal({
     }
   }, [isOpen, activeTab]);
 
+  // Dong menu Sap xep khi click ra ngoai
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (sortWrapRef.current && !sortWrapRef.current.contains(e.target)) {
+        setSortDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
   if (!isOpen) return null;
 
   const displayedBooks = books;
+  const displayedUsers = userSearchResult ? userSearchResult.users : users;
+  const activeUserScope =
+    USER_SEARCH_SCOPES.find((sc) => sc.value === lookupUserScope) ||
+    USER_SEARCH_SCOPES[0];
+  const activeSort =
+    SORT_STRATEGIES.find((s) => s.value === Number(sortChoice)) ||
+    SORT_STRATEGIES[0];
   const readerList = users.filter((u) => u.vaiTro === 'READER');
   const activeTransactions = transactions.filter((t) => t.trangThai === 'DANG_MUON');
 
-  const handleLookupUserById = async (e) => {
-    e.preventDefault();
-    const code = lookupUserCode.trim().toUpperCase();
-    if (!code) return;
+  const executeUserSearch = async (scope, query, silent = false) => {
+    const trimmed = String(query || '').trim();
+    if (!trimmed) {
+      setUserSearchResult(null);
+      return;
+    }
     try {
-      const res = await fetch(`/api/lookup?code=${encodeURIComponent(code)}`);
+      const res = await fetch(
+        `/api/reader/search?scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(trimmed)}`
+      );
       const data = await res.json();
-      if (data.ok && data.type === 'USER' && data.user) {
-        setLookedUpUser(data.user);
-        showToast(
-          `Đã tìm thấy tài khoản ${data.user.maND} — ${data.user.hoTen} (${data.user.vaiTro === 'ADMIN' ? 'Thủ thư' : 'Độc giả'})`,
-          'success'
-        );
-      } else {
-        setLookedUpUser(null);
-        showToast(`Không tìm thấy người dùng với mã: ${code}`, 'warning');
+      if (data.ok) {
+        const matched = data.users || [];
+        setUserSearchResult({
+          scope,
+          query: trimmed,
+          searchMode: data.searchMode || 'LINEAR_ON',
+          users: matched,
+        });
+        if (!silent) {
+          const scopeObj =
+            USER_SEARCH_SCOPES.find((sc) => sc.value === scope) ||
+            USER_SEARCH_SCOPES[0];
+          if (matched.length > 0) {
+            showToast(
+              `Tìm thấy ${matched.length} tài khoản (${scopeObj.label}: "${trimmed}")`,
+              'success'
+            );
+          } else {
+            showToast(
+              `Không tìm thấy tài khoản nào (${scopeObj.label}: "${trimmed}")`,
+              'warning'
+            );
+          }
+        }
+      } else if (!silent) {
+        showToast(data.error || 'Lỗi tra cứu tài khoản!', 'danger');
       }
     } catch (err) {
-      showToast(err.message || 'Lỗi tra cứu mã người dùng!', 'danger');
+      if (!silent) {
+        showToast(err.message || 'Lỗi tra cứu tài khoản!', 'danger');
+      }
     }
+  };
+
+  const handleLookupUsers = async (e) => {
+    e.preventDefault();
+    if (!String(lookupUserQuery || '').trim()) {
+      showToast('Vui lòng nhập thông tin cần tra cứu!', 'warning');
+      return;
+    }
+    await executeUserSearch(lookupUserScope, lookupUserQuery, false);
+  };
+
+  const handleUserScopeChange = (newScope) => {
+    setLookupUserScope(newScope);
+    setUserSearchResult(null);
+    setLookupUserQuery('');
+    setTimeout(() => {
+      if (userSearchInputRef.current) {
+        userSearchInputRef.current.focus();
+      }
+    }, 0);
+  };
+
+  const handleResetUserSearch = () => {
+    setUserSearchResult(null);
+    setLookupUserQuery('');
   };
 
   // === SCR-A1: KHO SACH & HOAN TAC ===
@@ -440,6 +537,9 @@ export default function AdminPortalModal({
       setEditingUser(false);
       setUserForm(createDefaultUserForm(users, 'READER'));
       await onRefreshState();
+      if (userSearchResult) {
+        await executeUserSearch(userSearchResult.scope, userSearchResult.query, true);
+      }
     } finally {
       setBusy(false);
     }
@@ -464,6 +564,9 @@ export default function AdminPortalModal({
       }
       showToast(data.message, 'success');
       await onRefreshState();
+      if (userSearchResult) {
+        await executeUserSearch(userSearchResult.scope, userSearchResult.query, true);
+      }
     } finally {
       setBusy(false);
     }
@@ -574,17 +677,7 @@ export default function AdminPortalModal({
             <div className="ws-section-stack">
               <div className="ws-toolbar">
                 <div className="ws-toolbar-left">
-                  <h3>Danh mục Kho sách ({books.length} đầu sách)</h3>
-                  <button
-                    type="button"
-                    className="ws-action-btn"
-                    onClick={() => onToggleReverseTraversal && onToggleReverseTraversal()}
-                    title="Đảo ngược thứ tự hiển thị danh sách sách"
-                  >
-                    {reverseTraversal
-                      ? 'Thứ tự hiển thị: Cuối → Đầu'
-                      : 'Thứ tự hiển thị: Đầu → Cuối'}
-                  </button>
+                  <h3>Quản lý Kho sách ({books.length} đầu sách)</h3>
                 </div>
 
                 <button
@@ -863,6 +956,65 @@ export default function AdminPortalModal({
                 </div>
               </form>
 
+              {/* Thanh cong cu sap xep nam ngay tren danh sach hien thi, tach biet voi form them sach */}
+              <div className="ws-toolbar ws-list-toolbar">
+                <div className="ws-toolbar-left">
+                  <h3>Danh sách Kho sách ({displayedBooks.length} đầu sách)</h3>
+                </div>
+
+                <div ref={sortWrapRef} className="sort-dropdown-wrap">
+                  <button
+                    type="button"
+                    className={`sort-featured-btn ${Number(sortChoice) > 0 ? 'has-sort' : ''}`}
+                    onClick={() => setSortDropdownOpen((v) => !v)}
+                    title="Sắp xếp danh sách sách theo chiến lược nghiệp vụ (Merge Sort)"
+                  >
+                    <svg
+                      className="sort-btn-icon"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M6.5 4v12M6.5 16l-3-3M6.5 16l3-3M13.5 16V4M13.5 4l-3 3M13.5 4l3 3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span className="sort-btn-prefix">Sắp xếp:</span>
+                    <span className="sort-btn-value">{activeSort.label}</span>
+                    <svg viewBox="0 0 12 12" className="caret-icon">
+                      <path
+                        d="M2.5 4.5 6 8l3.5-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
+                    </svg>
+                  </button>
+
+                  {sortDropdownOpen && (
+                    <div className="sort-dropdown-menu">
+                      {SORT_STRATEGIES.map((st) => (
+                        <button
+                          key={st.value}
+                          type="button"
+                          className={`dropdown-item ${Number(sortChoice) === st.value ? 'active' : ''}`}
+                          onClick={() => {
+                            if (onSortChange) onSortChange(st.value);
+                            setSortDropdownOpen(false);
+                          }}
+                        >
+                          <span>{st.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Bang danh sach kho sach */}
               <div className="ws-table-wrap">
                 <table className="ws-table">
@@ -938,45 +1090,65 @@ export default function AdminPortalModal({
           {activeTab === 'readers' && (
             <div className="ws-section-stack">
               <div className="ws-toolbar">
-                <h3>Quản lý Tài khoản Độc giả &amp; Thủ thư ({users.length})</h3>
-                <form
-                  style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
-                  onSubmit={handleLookupUserById}
-                >
+                <h3>
+                  Quản lý Tài khoản Độc giả &amp; Thủ thư (
+                  {userSearchResult ? `${displayedUsers.length}/${users.length}` : users.length})
+                </h3>
+                <form className="ws-user-search-form" onSubmit={handleLookupUsers}>
+                  <select
+                    className="ws-select ws-search-scope-select"
+                    aria-label="Chọn hình thức tra cứu tài khoản"
+                    title="Chọn hình thức tra cứu trước khi nhập thông tin"
+                    value={lookupUserScope}
+                    onChange={(e) => handleUserScopeChange(e.target.value)}
+                  >
+                    {USER_SEARCH_SCOPES.map((sc) => (
+                      <option key={sc.value} value={sc.value}>
+                        {sc.label}
+                      </option>
+                    ))}
+                  </select>
+
                   <input
+                    ref={userSearchInputRef}
                     type="text"
                     className="ws-search-input"
-                    placeholder="Tra cứu theo mã tài khoản (VD: RD001, AD001)..."
-                    value={lookupUserCode}
-                    onChange={(e) => setLookupUserCode(e.target.value)}
+                    placeholder={activeUserScope.placeholder}
+                    value={lookupUserQuery}
+                    onChange={(e) => setLookupUserQuery(e.target.value)}
                   />
+
                   <button type="submit" className="ws-action-btn primary">
                     Tra cứu
                   </button>
-                  {lookedUpUser && (
+                  {userSearchResult && (
                     <button
                       type="button"
                       className="ws-action-btn"
-                      onClick={() => {
-                        setLookedUpUser(null);
-                        setLookupUserCode('');
-                      }}
+                      onClick={handleResetUserSearch}
                     >
-                      Đóng
+                      Hiển thị tất cả
                     </button>
                   )}
                 </form>
               </div>
 
-              {lookedUpUser && (
+              {userSearchResult && (
                 <div className="active-borrow-notice">
                   <div>
                     <strong>
-                      Kết quả tra cứu: {lookedUpUser.maND} — {lookedUpUser.hoTen}
+                      Kết quả tra cứu (
+                      {(
+                        USER_SEARCH_SCOPES.find((sc) => sc.value === userSearchResult.scope) ||
+                        USER_SEARCH_SCOPES[0]
+                      ).label}
+                      ): Tìm thấy {userSearchResult.users.length} tài khoản
                     </strong>
                     <span>
-                      Số ĐT: {lookedUpUser.soDienThoai} · Vai trò: {lookedUpUser.vaiTro === 'ADMIN' ? 'Thủ thư' : 'Độc giả'}
-                      {lookedUpUser.vaiTro === 'ADMIN' ? ` · Ca trực: ${lookedUpUser.caTruc}` : ''}
+                      Từ khóa: &ldquo;{userSearchResult.query}&rdquo; · Thuật toán:{' '}
+                      {userSearchResult.searchMode === 'HASH_O1'
+                        ? 'HashTable O(1)'
+                        : 'Tìm kiếm tuyến tính O(n)'}
                     </span>
                   </div>
                 </div>
@@ -1095,8 +1267,15 @@ export default function AdminPortalModal({
                     </tr>
                   </thead>
                   <tbody>
-                    {users.map((u) => (
-                      <tr key={u.maND}>
+                    {displayedUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '20px', opacity: 0.75 }}>
+                          Không tìm thấy tài khoản nào phù hợp với điều kiện tra cứu.
+                        </td>
+                      </tr>
+                    ) : (
+                      displayedUsers.map((u) => (
+                        <tr key={u.maND}>
                         <td className="mono-cell">{u.maND}</td>
                         <td>
                           <strong>{u.hoTen}</strong>
@@ -1136,10 +1315,11 @@ export default function AdminPortalModal({
                             >
                               Xóa
                             </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

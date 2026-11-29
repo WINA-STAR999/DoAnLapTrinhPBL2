@@ -46,7 +46,6 @@ export default function App() {
   const [sortChoice, setSortChoice] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState('title'); // 'title' | 'author' | 'id'
-  const [reverseTraversal, setReverseTraversal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Tai khoan dang nhap hien tai (ThuThu hoac DocGia)
@@ -76,13 +75,12 @@ export default function App() {
     }, 5200);
   }, []);
 
-  // Nap du lieu tu C++ BLL (ket noi truc tiep sap xep, duyet xuoi/nguoc va 3 ham tim kiem theo truong cua BookService)
+  // Nap du lieu tu C++ BLL (ket noi truc tiep sap xep va 3 ham tim kiem theo truong cua BookService)
   const fetchCppState = useCallback(
     async (
       sortVal = sortChoice,
       queryVal = searchQuery,
-      scopeVal = searchScope,
-      revVal = reverseTraversal
+      scopeVal = searchScope
     ) => {
       try {
         const params = new URLSearchParams();
@@ -90,9 +88,6 @@ export default function App() {
         if (String(queryVal || '').trim() !== '') {
           params.set('q', String(queryVal).trim());
           params.set('scope', String(scopeVal || 'title'));
-        }
-        if (revVal) {
-          params.set('reverse', '1');
         }
         const res = await fetch(`/api/state?${params.toString()}`);
         const data = await res.json();
@@ -114,15 +109,15 @@ export default function App() {
         setIsLoading(false);
       }
     },
-    [sortChoice, searchQuery, searchScope, reverseTraversal]
+    [sortChoice, searchQuery, searchScope]
   );
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchCppState(sortChoice, searchQuery, searchScope, reverseTraversal);
+      fetchCppState(sortChoice, searchQuery, searchScope);
     }, 150);
     return () => clearTimeout(timer);
-  }, [sortChoice, searchQuery, searchScope, reverseTraversal, fetchCppState]);
+  }, [sortChoice, searchQuery, searchScope, fetchCppState]);
 
   // Nhan phim Escape de dong nhanh hop thoai dang mo o tren cung
   useEffect(() => {
@@ -471,10 +466,10 @@ export default function App() {
         transactions={appState.transactions}
         waitQueue={appState.waitQueue}
         historyStack={appState.historyStack}
-        reverseTraversal={reverseTraversal}
-        onToggleReverseTraversal={() => setReverseTraversal((v) => !v)}
+        sortChoice={sortChoice}
+        onSortChange={setSortChoice}
         onRefreshState={() =>
-          fetchCppState(sortChoice, searchQuery, searchScope, reverseTraversal)
+          fetchCppState(sortChoice, searchQuery, searchScope)
         }
         showToast={showToast}
       />

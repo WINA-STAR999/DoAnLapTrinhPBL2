@@ -53,6 +53,15 @@ public:
     // 7. Tra cuu nguoi dung theo ma trong O(1)
     NguoiDung* getReaderById(const string& maND) const;
 
+    // 7a. Tim kiem nguoi dung theo chuoi con Ma tai khoan (khong phan biet hoa thuong)
+    void searchByIdContains(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const;
+
+    // 7b. Tim kiem nguoi dung theo Ho va ten (khong phan biet hoa thuong)
+    void searchByName(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const;
+
+    // 7c. Tim kiem nguoi dung theo So dien thoai (tim chuoi con)
+    void searchByPhone(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const;
+
     // 8. Lay danh sach toan bo nguoi dung trong he thong
     DoublyLinkedList<NguoiDung*>& getAllUsers();
     const DoublyLinkedList<NguoiDung*>& getAllUsers() const;

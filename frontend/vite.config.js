@@ -466,6 +466,27 @@ function aureliaCppBridgePlugin() {
             return;
           }
 
+          // 12b. GET /api/reader/search?scope=id&q=... (ReaderService::searchBy* - SCR-A2)
+          if (req.method === 'GET' && pathname === '/api/reader/search') {
+            const scope = (urlObj.searchParams.get('scope') || 'id').trim();
+            const q = (urlObj.searchParams.get('q') || '').trim();
+            const raw = await runCppBll(['search-readers', scope, q || '__ALL__']);
+            const lines = raw.split(/\r?\n/).filter(Boolean);
+            let searchMode = 'ALL';
+            const users = [];
+            for (const line of lines) {
+              const segs = line.split('|');
+              if (segs[0] === 'SEARCH_MODE') {
+                searchMode = segs[1] || 'ALL';
+              } else if (segs[0] === 'USER') {
+                users.push(parseUserLine(segs.slice(1)));
+              }
+            }
+            res.statusCode = 200;
+            res.end(JSON.stringify({ ok: true, searchMode, users }));
+            return;
+          }
+
           // 13. POST /api/reader/profile (ReaderService::updateProfile - SCR-R2)
           if (req.method === 'POST' && pathname === '/api/reader/profile') {
             const { maND, hoTen, soDienThoai } = await readJsonBody(req);

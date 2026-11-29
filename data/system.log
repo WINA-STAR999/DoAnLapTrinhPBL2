@@ -61,3 +61,4 @@
 [2026-11-28 10:26:34] [INFO] [BorrowService] Tra sach thanh cong: GD002 (Tre: 25 ngay, Tien phat: 125000 VND)
 [2026-11-28 10:26:34] [INFO] [BorrowService] Auto-Queue: Chuyen sach BK002 ngay lap tuc cho doc gia trong hang doi: RD005
 [2026-11-28 10:26:34] [INFO] [BorrowService] Muon sach thanh cong: RD005 muon BK002 (Ma GD: GD014, Han tra: 12/12/2026)
+[2026-11-29 08:24:42] [INFO] [BookService] Sap xep sach thanh cong theo tieu chi: 1
