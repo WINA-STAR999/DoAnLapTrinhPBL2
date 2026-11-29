@@ -46,7 +46,6 @@ export default function HeroBookshelf3D({ topBooks = [], onSelectBook }) {
     dragStartX: 0,
     dragStartT: 0,
     W: 1440,
-    SH: 420,
     H: 340,
     ws: 57,
     d: 179,

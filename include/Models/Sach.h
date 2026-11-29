@@ -46,19 +46,6 @@ public:
     string getAnhGay() const;
     int getSoLuotMuon() const;
 
-    // Cac ham setter cap nhat thong tin
-    void setMaSach(const string& ma);
-    void setTenSach(const string& ten);
-    void setTacGia(const string& tg);
-    void setTheLoai(const string& tl);
-    void setNamXB(int nam);
-    void setTongSoLuong(int tongSL);
-    void setSoLuongHienCo(int slHienCo);
-    void setViTri(const string& vt);
-    void setAnhBia(const string& bia);
-    void setAnhGay(const string& gay);
-    void setSoLuotMuon(int luotMuon);
-
     // Cac ham ho tro nghiep vu muon tra
     bool giamSoLuongHienCo();
     void tangSoLuongHienCo();

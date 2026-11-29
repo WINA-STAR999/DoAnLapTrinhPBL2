@@ -16,10 +16,6 @@ string NguoiDung::getMaND() const {
     return maND;
 }
 
-void NguoiDung::setMaND(const string& ma) {
-    maND = ma;
-}
-
 string NguoiDung::getHoTen() const {
     return hoTen;
 }

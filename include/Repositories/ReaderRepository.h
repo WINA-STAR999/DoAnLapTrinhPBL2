@@ -6,7 +6,6 @@
 #include "../DataStructures/HashTable.hpp"
 #include "../Models/NguoiDung.h"
 #include "../Models/ThuThu.h"
-#include "../Models/DocGia.h"
 #include "../Factories/UserFactory.h"
 #include "../Exceptions/LibraryException.h"
 #include "../Utils/ConfigManager.h"
@@ -51,15 +50,8 @@ public:
     // Ghi toan bo danh sach nguoi dung hien co trong RAM xuong file data/readers.txt
     void saveToFile() override;
 
-    // Lay tham chieu den danh sach lien ket doi de duyet nguoi dung
-    DoublyLinkedList<NguoiDung*>& getUserList();
+    // Lay tham chieu hang den danh sach lien ket doi de duyet nguoi dung
     const DoublyLinkedList<NguoiDung*>& getUserList() const;
-
-    // Lay tong so luong nguoi dung hien co
-    int getCount() const;
-
-    // Kiem tra nguoi dung co ton tai hay khong theo maND
-    bool exists(const string& maND) const;
 
     // Giai phong toan bo bo nho dong cua cac doi tuong NguoiDung* va lam rong repo
     void clear();

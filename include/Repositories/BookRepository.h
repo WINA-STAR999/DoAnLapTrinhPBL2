@@ -45,19 +45,12 @@ public:
     // Ghi toan bo danh sach sach hien co trong RAM xuong file data/books.txt
     void saveToFile() override;
 
-    // Lay tham chieu den danh sach lien ket doi de duyet qua tung cuon sach
-    DoublyLinkedList<Sach>& getBookList();
+    // Lay tham chieu hang den danh sach lien ket doi de duyet qua tung cuon sach
     const DoublyLinkedList<Sach>& getBookList() const;
 
     // Sap xep danh sach sach tai cho theo chien luoc ISortStrategy (Merge Sort)
     // Thuat toan Merge Sort noi lai con tro next/prev ma khong doi dia chi data nen HashTable van hop le
     void sort(const ISortStrategy<Sach>& strategy);
-
-    // Lay tong so dau sach hien co trong danh sach
-    int getCount() const;
-
-    // Kiem tra su ton tai cua ma sach trong bang bam O(1)
-    bool exists(const string& maSach) const;
 
     // Xoa toan bo du lieu trong bo nho RAM
     void clear();

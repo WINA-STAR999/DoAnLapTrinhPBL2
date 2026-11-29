@@ -89,61 +89,6 @@ int Sach::getSoLuotMuon() const {
     return soLuotMuon;
 }
 
-// Cac ham setter
-void Sach::setMaSach(const string& ma) {
-    maSach = ma;
-}
-
-void Sach::setTenSach(const string& ten) {
-    tenSach = ten;
-}
-
-void Sach::setTacGia(const string& tg) {
-    tacGia = tg;
-}
-
-void Sach::setTheLoai(const string& tl) {
-    theLoai = tl;
-}
-
-void Sach::setNamXB(int nam) {
-    namXB = nam;
-}
-
-void Sach::setTongSoLuong(int tongSL) {
-    tongSoLuong = tongSL;
-}
-
-void Sach::setSoLuongHienCo(int slHienCo) {
-    soLuongHienCo = slHienCo;
-}
-
-void Sach::setViTri(const string& vt) {
-    viTri = vt;
-}
-
-void Sach::setAnhBia(const string& bia) {
-    // Neu truyen vao chuoi rong thi gan ve anh bia mac dinh
-    if (laChuoiRong(bia)) {
-        anhBia = DEFAULT_ANH_BIA;
-    } else {
-        anhBia = bia;
-    }
-}
-
-void Sach::setAnhGay(const string& gay) {
-    // Neu truyen vao chuoi rong thi gan ve anh gay mac dinh
-    if (laChuoiRong(gay)) {
-        anhGay = DEFAULT_ANH_GAY;
-    } else {
-        anhGay = gay;
-    }
-}
-
-void Sach::setSoLuotMuon(int luotMuon) {
-    soLuotMuon = luotMuon;
-}
-
 // Giam so luong sach tren gia khi co doc gia muon
 bool Sach::giamSoLuongHienCo() {
     if (soLuongHienCo > 0) {

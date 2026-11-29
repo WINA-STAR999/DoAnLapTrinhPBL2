@@ -1,6 +1,5 @@
 #include "../../include/Repositories/TransactionRepository.h"
 #include <fstream>
-#include <iostream>
 
 using namespace std;
 
@@ -39,43 +38,6 @@ void TransactionRepository::addTransaction(const GiaoDich& gd) {
     saveTransactionsToFile();
 }
 
-// Cap nhat giao dich da co
-void TransactionRepository::update(const GiaoDich& gd) {
-    updateTransaction(gd);
-}
-
-void TransactionRepository::updateTransaction(const GiaoDich& gd) {
-    Node<GiaoDich>* curr = transactionList.getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaGD() == gd.getMaGD()) {
-            curr->data = gd;
-            saveTransactionsToFile();
-            return;
-        }
-        curr = curr->next;
-    }
-
-    throw EntityNotFoundException("Khong tim thay giao dich voi ma: " + gd.getMaGD(), "TransactionRepository");
-}
-
-// Xoa giao dich theo maGD
-bool TransactionRepository::remove(const string& maGD) {
-    return removeTransaction(maGD);
-}
-
-bool TransactionRepository::removeTransaction(const string& maGD) {
-    Node<GiaoDich>* curr = transactionList.getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaGD() == maGD) {
-            transactionList.removeNode(curr);
-            saveTransactionsToFile();
-            return true;
-        }
-        curr = curr->next;
-    }
-    return false;
-}
-
 // Tim kiem giao dich theo maGD
 GiaoDich* TransactionRepository::findById(const string& maGD) {
     Node<GiaoDich>* curr = transactionList.getHead();
@@ -103,17 +65,8 @@ GiaoDich* TransactionRepository::findActiveTransaction(const string& maDocGia, c
 }
 
 // Lay danh sach giao dich de duyet
-DoublyLinkedList<GiaoDich>& TransactionRepository::getTransactionList() {
-    return transactionList;
-}
-
 const DoublyLinkedList<GiaoDich>& TransactionRepository::getTransactionList() const {
     return transactionList;
-}
-
-// Lay so luong giao dich
-int TransactionRepository::getTransactionCount() const {
-    return transactionList.size();
 }
 
 // Kiem tra cuon sach co dang co nguoi muon hay khong
@@ -146,38 +99,6 @@ bool TransactionRepository::hasActiveBorrowing(const string& maDocGia) const {
 void TransactionRepository::enqueueWaitlist(const YeuCauMuon& req) {
     waitQueue.push(req);
     saveWaitQueueToFile();
-}
-
-// Trich xuat yeu cau cho dau tien theo thu tu FIFO co maSach trung khop
-bool TransactionRepository::dequeueFirstWaitingForBook(const string& maSach, YeuCauMuon& outRequest) {
-    bool timThay = false;
-    queue<YeuCauMuon> hangDoiTam;
-
-    // Duyet qua toan bo hang doi bang cach lan luot rut tung phan tu ra
-    while (!waitQueue.empty()) {
-        YeuCauMuon req = waitQueue.front();
-        waitQueue.pop();
-
-        // Neu chua tim thay va ma sach trung khop thi trich xuat phan tu nay ra
-        if (!timThay && req.maSach == maSach) {
-            outRequest = req;
-            timThay = true;
-            // Khong day req vao hangDoiTam vi yeu cau nay da duoc lay ra de phuc vu
-        } else {
-            // Cac yeu cau khac duoc giu nguyen va day vao hang doi tam
-            hangDoiTam.push(req);
-        }
-    }
-
-    // Gan lai toan bo cac phan tu con lai vao waitQueue goc de bao toan thu tu FIFO
-    waitQueue = hangDoiTam;
-
-    // Neu co lay duoc yeu cau thi dong bo lai file waitlist_queue.txt
-    if (timThay) {
-        saveWaitQueueToFile();
-    }
-
-    return timThay;
 }
 
 // Xoa mot yeu cau dat cho cu the theo cap (maDocGia, maSach) ma van giu nguyen thu tu FIFO cac yeu cau khac
@@ -223,17 +144,8 @@ bool TransactionRepository::hasWaitingForBook(const string& maSach) const {
 }
 
 // Lay tham chieu den hang doi cho
-queue<YeuCauMuon>& TransactionRepository::getWaitQueue() {
-    return waitQueue;
-}
-
 const queue<YeuCauMuon>& TransactionRepository::getWaitQueue() const {
     return waitQueue;
-}
-
-// Lay so luong yeu cau dang cho
-int TransactionRepository::getWaitQueueSize() const {
-    return (int)waitQueue.size();
 }
 
 // Kiem tra xem doc gia da dang ky cho cuon sach nay hay chua
@@ -258,17 +170,8 @@ void TransactionRepository::pushHistory(const LichSuGiaoDich& log) {
 }
 
 // Lay tham chieu den ngan xep lich su
-stack<LichSuGiaoDich>& TransactionRepository::getHistoryStack() {
-    return historyStack;
-}
-
 const stack<LichSuGiaoDich>& TransactionRepository::getHistoryStack() const {
     return historyStack;
-}
-
-// Lay so luong ban ghi lich su
-int TransactionRepository::getHistoryStackSize() const {
-    return (int)historyStack.size();
 }
 
 // === 4. CAC THAO TAC FILE I/O ===
@@ -278,13 +181,6 @@ void TransactionRepository::loadFromFile() {
     loadTransactionsFromFile();
     loadWaitQueueFromFile();
     loadHistoryStackFromFile();
-}
-
-// Ghi dong thoi ca 3 file du lieu
-void TransactionRepository::saveToFile() {
-    saveTransactionsToFile();
-    saveWaitQueueToFile();
-    saveHistoryStackToFile();
 }
 
 // Doc file transactions.txt
@@ -304,13 +200,13 @@ void TransactionRepository::loadTransactionsFromFile() {
         }
         if (line.empty()) continue;
 
-        string truong[8];
+        string truong[7];
         int soTruong = 0;
         string tuTam = "";
 
         for (int i = 0; i < (int)line.length(); i++) {
             if (line[i] == '|') {
-                if (soTruong < 8) {
+                if (soTruong < 7) {
                     truong[soTruong++] = tuTam;
                     tuTam = "";
                 }
@@ -318,11 +214,11 @@ void TransactionRepository::loadTransactionsFromFile() {
                 tuTam += line[i];
             }
         }
-        if (soTruong < 8) {
+        if (soTruong < 7) {
             truong[soTruong++] = tuTam;
         }
 
-        if (soTruong >= 7) {
+        if (soTruong == 7) {
             GiaoDich gd(truong[0], truong[1], truong[2], truong[3], truong[4], truong[5], truong[6]);
             transactionList.insertTail(gd);
         }
@@ -474,15 +370,4 @@ void TransactionRepository::saveHistoryStackToFile() {
         reverseStack.pop();
     }
     file.close();
-}
-
-// Xoa toan bo du lieu trong bo nho RAM
-void TransactionRepository::clear() {
-    transactionList.clear();
-    while (!waitQueue.empty()) {
-        waitQueue.pop();
-    }
-    while (!historyStack.empty()) {
-        historyStack.pop();
-    }
 }

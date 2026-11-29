@@ -17,9 +17,6 @@ private:
     // Ham phu tro ghi dong log theo dung dinh dang vao file
     void writeLog(const string& level, const string& module, const string& message);
 
-    // Ham lay thoi gian hien tai theo dinh dang YYYY-MM-DD HH:MM:SS
-    static string getCurrentTimestamp();
-
 public:
     // Phuong thuc tinh tra ve the hien duy nhat
     static FileLogger& getInstance();
@@ -30,7 +27,6 @@ public:
 
     // Ghi de cac phuong thuc trong interface ILogger
     void logInfo(const string& module, const string& message) override;
-    void logWarning(const string& module, const string& message) override;
     void logError(const string& module, const string& message) override;
 
     // Getter va Setter cho duong dan file log

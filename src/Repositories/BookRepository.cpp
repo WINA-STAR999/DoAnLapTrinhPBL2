@@ -1,6 +1,5 @@
 #include "../../include/Repositories/BookRepository.h"
 #include <fstream>
-#include <iostream>
 
 using namespace std;
 
@@ -93,7 +92,7 @@ void BookRepository::loadFromFile() {
         }
         if (line.empty()) continue;
 
-        // Tach cac truong du lieu bang ky tu '|' (toi da 11 truong, ho tro tuong thich nguoc 10 truong va 8 truong)
+        // Tach cac truong du lieu bang ky tu '|' (dung 11 truong theo chuan file data/books.txt)
         string truong[11];
         int soTruong = 0;
         string tuTam = "";
@@ -112,8 +111,8 @@ void BookRepository::loadFromFile() {
             truong[soTruong++] = tuTam;
         }
 
-        // Chap nhan ban ghi 11 truong (moi nhat), 10 truong (chua co luot muon) hoac 8 truong (cu nhat)
-        if (soTruong == 11 || soTruong == 10 || soTruong == 8) {
+        // Chi chap nhan ban ghi chuan 11 truong
+        if (soTruong == 11) {
             string ma = truong[0];
             string ten = truong[1];
             string tg = truong[2];
@@ -127,8 +126,7 @@ void BookRepository::loadFromFile() {
                 nam = stoi(truong[4]);
                 tongSL = stoi(truong[5]);
                 slHienCo = stoi(truong[6]);
-                // Neu co truong thu 11 thi doc so luot muon, nguoc lai mac dinh la 0
-                if (soTruong == 11 && !truong[10].empty()) {
+                if (!truong[10].empty()) {
                     luotMuon = stoi(truong[10]);
                 }
             } catch (...) {
@@ -137,13 +135,8 @@ void BookRepository::loadFromFile() {
             }
 
             string vt = truong[7];
-            string bia = "";
-            string gay = "";
-            // Neu co tu 10 truong tro len thi doc duong dan anh bia va anh gay
-            if (soTruong >= 10) {
-                bia = truong[8];
-                gay = truong[9];
-            }
+            string bia = truong[8];
+            string gay = truong[9];
 
             // Tao doi tuong sach moi (neu bia/gay rong thi ham tao tu dong tro ve anh mac dinh)
             Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
@@ -175,10 +168,6 @@ void BookRepository::saveToFile() {
 }
 
 // Lay danh sach lien ket doi de duyet
-DoublyLinkedList<Sach>& BookRepository::getBookList() {
-    return bookList;
-}
-
 const DoublyLinkedList<Sach>& BookRepository::getBookList() const {
     return bookList;
 }
@@ -188,16 +177,6 @@ void BookRepository::sort(const ISortStrategy<Sach>& strategy) {
     // Merge Sort tai cho chi noi lai cac con tro next/prev cua cac Node trong DoublyLinkedList
     // Dia chi bo nho cua cac doi tuong Sach van giu nguyen nen cac con tro Sach* trong HashTable van dung
     bookList.mergeSort(strategy);
-}
-
-// Lay so luong dau sach
-int BookRepository::getCount() const {
-    return bookList.size();
-}
-
-// Kiem tra su ton tai cua sach theo ma
-bool BookRepository::exists(const string& maSach) const {
-    return bookHash.search(maSach) != nullptr;
 }
 
 // Xoa toan bo du lieu trong bo nho RAM

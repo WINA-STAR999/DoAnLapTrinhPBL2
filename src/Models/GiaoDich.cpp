@@ -17,19 +17,10 @@ string GiaoDich::serializeToFile() const {
 }
 
 string GiaoDich::getMaGD() const { return maGD; }
-void GiaoDich::setMaGD(const string& mgd) { maGD = mgd; }
-
 string GiaoDich::getMaDocGia() const { return maDocGia; }
-void GiaoDich::setMaDocGia(const string& mdg) { maDocGia = mdg; }
-
 string GiaoDich::getMaSach() const { return maSach; }
-void GiaoDich::setMaSach(const string& ms) { maSach = ms; }
-
 string GiaoDich::getNgayMuon() const { return ngayMuon; }
-void GiaoDich::setNgayMuon(const string& nm) { ngayMuon = nm; }
-
 string GiaoDich::getHanTra() const { return hanTra; }
-void GiaoDich::setHanTra(const string& ht) { hanTra = ht; }
 
 string GiaoDich::getNgayTraThucTe() const { return ngayTraThucTe; }
 void GiaoDich::setNgayTraThucTe(const string& nttt) { ngayTraThucTe = nttt; }

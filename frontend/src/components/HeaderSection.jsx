@@ -29,7 +29,6 @@ export default function HeaderSection({
   searchScope,
   onSearchScopeChange,
   onSearchSubmit,
-  categories = [],
   selectedCategory,
   onSelectCategory,
   notifications = [],
@@ -173,10 +172,10 @@ export default function HeaderSection({
                     className="dropdown-item"
                     onClick={() => {
                       setAdminOpen(false);
-                      onOpenStage2Info('Quản lý Độc giả & Tài khoản');
+                      onOpenStage2Info('Quản lý Tài khoản hệ thống');
                     }}
                   >
-                    <span>Quản lý Độc giả &amp; Tài khoản</span>
+                    <span>Quản lý Tài khoản hệ thống</span>
                   </button>
                   <button
                     type="button"

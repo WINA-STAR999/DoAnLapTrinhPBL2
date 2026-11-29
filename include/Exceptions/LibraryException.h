@@ -1,10 +1,9 @@
 #ifndef LIBRARY_EXCEPTION_H
 #define LIBRARY_EXCEPTION_H
 
-#include <iostream>
+#include "../Utils/DateUtils.h"
 #include <exception>
 #include <string>
-#include <ctime>
 
 using namespace std;
 
@@ -22,17 +21,8 @@ public:
     LibraryException(int code, const string& message, const string& module = "General")
         : errorCode(code), errorMessage(message), moduleName(module) {
         
-        // Lay thoi gian he thong hien tai
-        time_t hienTai = time(nullptr);
-        tm thoiGian{};
-#if defined(_WIN32) || defined(_WIN64)
-        localtime_s(&thoiGian, &hienTai);
-#else
-        localtime_r(&hienTai, &thoiGian);
-#endif
-        char boDem[30];
-        strftime(boDem, sizeof(boDem), "%Y-%m-%d %H:%M:%S", &thoiGian);
-        timestamp = string(boDem);
+        // Lay thoi gian he thong hien tai tu lop tien ich DateUtils
+        timestamp = DateUtils::getCurrentTimestamp();
 
         // Dinh dang chuoi thong bao loi theo chuan he thong
         formattedMessage = "[" + timestamp + "] [ERROR " + to_string(errorCode) + "] [" + moduleName + "] " + errorMessage;
@@ -45,21 +35,9 @@ public:
         return formattedMessage.c_str();
     }
 
-    // Cac ham getter lay thong tin chi tiet ve loi
-    int getErrorCode() const noexcept {
-        return errorCode;
-    }
-
+    // Ham getter lay thong tin chi tiet ve loi
     const string& getErrorMessage() const noexcept {
         return errorMessage;
-    }
-
-    const string& getModuleName() const noexcept {
-        return moduleName;
-    }
-
-    const string& getTimestamp() const noexcept {
-        return timestamp;
     }
 };
 

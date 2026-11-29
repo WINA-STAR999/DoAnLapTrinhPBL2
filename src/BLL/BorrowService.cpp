@@ -1,6 +1,5 @@
 #include "../../include/BLL/BorrowService.h"
 #include <cstdio>
-#include <iostream>
 
 using namespace std;
 
@@ -20,15 +19,9 @@ static string toLowerBorrowStr(const string& str) {
 
 // 1. Muon sach
 GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach,
-                                    const string& ngayMuon, const string& hanTra,
-                                    bool autoEnqueueIfOut) {
+                                    const string& ngayMuon, bool autoEnqueueIfOut) {
     // 1. Kiem tra dinh dang ngay muon bang TransactionValidator
     TransactionValidator::validateDate(ngayMuon);
-
-    // Neu nguoi dung co nhap han tra thi kiem tra dinh dang va dam bao hanTra >= ngayMuon
-    if (!hanTra.empty()) {
-        TransactionValidator::validateDateRange(ngayMuon, hanTra);
-    }
 
     // 2. Kiem tra su ton tai cua doc gia trong O(1) qua bang bam
     NguoiDung* user = readerRepo->findById(maDocGia);
@@ -54,12 +47,9 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
 
     // 4. Xu ly theo so luong sach hien co tren gia
     if (sach->getSoLuongHienCo() > 0) {
-        // Xac dinh han tra sach: neu khong truyen hanTra thi tu dong tinh = ngayMuon + maxBorrowDays trong config.ini
-        string hanTraApDung = hanTra;
-        if (hanTraApDung.empty()) {
-            int maxDays = ConfigManager::getInstance().getMaxBorrowDays();
-            hanTraApDung = DateUtils::addDays(ngayMuon, maxDays);
-        }
+        // Tu dong tinh han tra sach = ngayMuon + maxBorrowDays trong config.ini
+        int maxDays = ConfigManager::getInstance().getMaxBorrowDays();
+        string hanTraApDung = DateUtils::addDays(ngayMuon, maxDays);
 
         // Giam 1 quyen sach tren gia, dong thoi tang so luot muon len 1 de thong ke Top 10
         sach->giamSoLuongHienCo();
@@ -205,7 +195,7 @@ int BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe) {
 
 // 2b. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh
 GiaoDich* BorrowService::approveWaitlistRequest(const string& maDocGia, const string& maSach,
-                                                const string& ngayMuon, const string& hanTra) {
+                                                const string& ngayMuon) {
     // 1. Kiem tra dinh dang ngay muon
     TransactionValidator::validateDate(ngayMuon);
 
@@ -237,83 +227,29 @@ GiaoDich* BorrowService::approveWaitlistRequest(const string& maDocGia, const st
         throw BusinessRuleException("Doc gia dang muon cuon sach nay va chua tra!", "BorrowService");
     }
 
-    // 6. Xac dinh han tra sach: uu tien hanTra truyen vao, neu de trong thi tinh theo maxBorrowDays trong config.ini
-    string hanTraApDung = hanTra;
-    if (hanTraApDung.empty()) {
-        int maxDays = ConfigManager::getInstance().getMaxBorrowDays();
-        hanTraApDung = DateUtils::addDays(ngayMuon, maxDays);
-    } else {
-        TransactionValidator::validateDateRange(ngayMuon, hanTraApDung);
-    }
-
-    // 7. Lap phieu muon chinh thuc truoc, neu thanh cong moi go bo yeu cau khoi hang doi cho
-    GiaoDich* gd = borrowBook(maDocGia, maSach, ngayMuon, hanTraApDung, false);
+    // 6. Lap phieu muon chinh thuc truoc, neu thanh cong moi go bo yeu cau khoi hang doi cho
+    GiaoDich* gd = borrowBook(maDocGia, maSach, ngayMuon, false);
     if (gd == nullptr) {
         throw BusinessRuleException("Khong the lap phieu muon tu danh sach cho!", "BorrowService");
     }
 
-    // 8. Go bo yeu cau vua duoc duyet khoi hang doi FIFO va luu xuong waitlist_queue.txt
+    // 7. Go bo yeu cau vua duoc duyet khoi hang doi FIFO va luu xuong waitlist_queue.txt
     YeuCauMuon removedReq;
     transRepo->removeWaitlistRequest(maDocGia, maSach, removedReq);
 
     if (logger != nullptr) {
-        logger->logInfo("BorrowService", "Thu thu xac nhan cap sach tu hang doi: " + maDocGia + " muon " + maSach + " (Ma GD: " + gd->getMaGD() + ", Han tra: " + hanTraApDung + ")");
+        logger->logInfo("BorrowService", "Thu thu xac nhan cap sach tu hang doi: " + maDocGia + " muon " + maSach + " (Ma GD: " + gd->getMaGD() + ", Han tra: " + gd->getHanTra() + ")");
     }
 
     return gd;
 }
 
-// 3. Lay danh sach tat ca cac giao dich dang muon
-void BorrowService::getActiveTransactions(DoublyLinkedList<GiaoDich>& resultList) const {
-    resultList.clear();
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        if (curr->data.getTrangThai() == "DANG_MUON") {
-            resultList.insertTail(curr->data);
-        }
-        curr = curr->next;
-    }
-}
-
-// 4. Lay danh sach giao dich cua mot doc gia
-void BorrowService::getTransactionsByReader(const string& maDocGia, DoublyLinkedList<GiaoDich>& resultList) const {
-    resultList.clear();
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaDocGia() == maDocGia) {
-            resultList.insertTail(curr->data);
-        }
-        curr = curr->next;
-    }
-}
-
-// 5. Lay lich su giao dich ca nhan cua mot doc gia
-void BorrowService::getHistoryByReader(const string& maDocGia, DoublyLinkedList<LichSuGiaoDich>& resultList) const {
-    resultList.clear();
-    stack<LichSuGiaoDich> tempStack = transRepo->getHistoryStack();
-    while (!tempStack.empty()) {
-        const LichSuGiaoDich& log = tempStack.top();
-        if (log.maDocGia == maDocGia) {
-            resultList.insertTail(log);
-        }
-        tempStack.pop();
-    }
-}
-
-// 6. Truy cap hang doi cho
-queue<YeuCauMuon>& BorrowService::getWaitQueue() {
-    return transRepo->getWaitQueue();
-}
-
+// 3. Truy cap hang doi cho
 const queue<YeuCauMuon>& BorrowService::getWaitQueue() const {
     return transRepo->getWaitQueue();
 }
 
 // 7. Truy cap ngan xep lich su
-stack<LichSuGiaoDich>& BorrowService::getHistoryStack() {
-    return transRepo->getHistoryStack();
-}
-
 const stack<LichSuGiaoDich>& BorrowService::getHistoryStack() const {
     return transRepo->getHistoryStack();
 }

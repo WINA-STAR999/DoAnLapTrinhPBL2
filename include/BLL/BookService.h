@@ -53,9 +53,6 @@ public:
     // 5. Tim kiem sach theo ma trong O(1) bang bang bam
     Sach* searchById(const string& maSach) const;
 
-    // 6. Tim kiem sach theo tu khoa chung (ten sach, tac gia, the loai)
-    void searchByKeyword(const string& keyword, DoublyLinkedList<Sach>& resultList) const;
-
     // 6a. Tim kiem sach rieng theo Ten sach (tim chuoi con khong phan biet hoa thuong)
     void searchByTitle(const string& keyword, DoublyLinkedList<Sach>& resultList) const;
 
@@ -69,13 +66,9 @@ public:
     void sortBooks(int strategyChoice);
 
     // 8. Lay toan bo danh sach sach trong kho de hien thi
-    DoublyLinkedList<Sach>& getAllBooks();
     const DoublyLinkedList<Sach>& getAllBooks() const;
 
-    // 9. Kiem tra xem co thao tac nao trong Undo Stack de hoan tac khong
-    bool canUndo() const;
-
-    // 10. Lay so luong thao tac dang luu trong Undo Stack
+    // 9. Lay so luong thao tac dang luu trong Undo Stack
     int getUndoCount() const;
 
     // 11. Lay danh sach Top N cuon sach duoc muon nhieu nhat (mac dinh Top 10)

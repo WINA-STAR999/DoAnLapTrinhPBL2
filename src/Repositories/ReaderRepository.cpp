@@ -1,6 +1,5 @@
 #include "../../include/Repositories/ReaderRepository.h"
 #include <fstream>
-#include <iostream>
 
 using namespace std;
 
@@ -154,22 +153,8 @@ void ReaderRepository::saveToFile() {
 }
 
 // Lay danh sach nguoi dung de duyet
-DoublyLinkedList<NguoiDung*>& ReaderRepository::getUserList() {
-    return userList;
-}
-
 const DoublyLinkedList<NguoiDung*>& ReaderRepository::getUserList() const {
     return userList;
-}
-
-// Lay so luong nguoi dung
-int ReaderRepository::getCount() const {
-    return userList.size();
-}
-
-// Kiem tra nguoi dung co ton tai hay khong
-bool ReaderRepository::exists(const string& maND) const {
-    return userHash.search(maND) != nullptr;
 }
 
 // Giai phong tat ca cac con tro NguoiDung* va lam rong danh sach cung bang bam

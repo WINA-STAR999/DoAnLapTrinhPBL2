@@ -27,19 +27,10 @@ public:
 
     // Getter va Setter
     string getMaGD() const;
-    void setMaGD(const string& mgd);
-
     string getMaDocGia() const;
-    void setMaDocGia(const string& mdg);
-
     string getMaSach() const;
-    void setMaSach(const string& ms);
-
     string getNgayMuon() const;
-    void setNgayMuon(const string& nm);
-
     string getHanTra() const;
-    void setHanTra(const string& ht);
 
     string getNgayTraThucTe() const;
     void setNgayTraThucTe(const string& nttt);

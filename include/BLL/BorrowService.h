@@ -42,11 +42,10 @@ public:
     BorrowService& operator=(const BorrowService&) = delete;
 
     // 1. Muon sach:
-    // - Neu sach con: lap phieu muon DANG_MUON (tu tinh hanTra = ngayMuon + maxBorrowDays neu hanTra rong), giam soLuongHienCo, ghi nhan LichSuGiaoDich
+    // - Neu sach con: lap phieu muon DANG_MUON (tu tinh hanTra = ngayMuon + maxBorrowDays), giam soLuongHienCo, ghi nhan LichSuGiaoDich
     // - Neu sach het tren gia (soLuongHienCo == 0): tu dong dua vao hang doi waitQueue neu autoEnqueueIfOut = true
     GiaoDich* borrowBook(const string& maDocGia, const string& maSach,
-                         const string& ngayMuon, const string& hanTra = "",
-                         bool autoEnqueueIfOut = true);
+                         const string& ngayMuon, bool autoEnqueueIfOut = true);
 
     // 2. Tra sach:
     // - Tinh so ngay qua han qua DateUtils::diffDays
@@ -57,26 +56,15 @@ public:
 
     // 2b. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh (soLuongHienCo > 0):
     // - Kiem tra doc gia co trong waitQueue va sach dang con tren ke
-    // - Lap phieu muon DANG_MUON (neu khong truyen hanTra thi tinh mac dinh = ngayMuon + maxBorrowDays)
+    // - Lap phieu muon DANG_MUON voi han tra mac dinh = ngayMuon + maxBorrowDays
     // - Xoa yeu cau khoi waitQueue va luu dong bo xuong file
     GiaoDich* approveWaitlistRequest(const string& maDocGia, const string& maSach,
-                                     const string& ngayMuon, const string& hanTra = "");
+                                     const string& ngayMuon);
 
-    // 3. Lay danh sach tat ca cac giao dich dang muon (chua tra)
-    void getActiveTransactions(DoublyLinkedList<GiaoDich>& resultList) const;
-
-    // 4. Lay danh sach giao dich cua mot doc gia cu the
-    void getTransactionsByReader(const string& maDocGia, DoublyLinkedList<GiaoDich>& resultList) const;
-
-    // 5. Lay lich su giao dich ca nhan cua mot doc gia tu historyStack
-    void getHistoryByReader(const string& maDocGia, DoublyLinkedList<LichSuGiaoDich>& resultList) const;
-
-    // 6. Truy cap hang doi cho
-    queue<YeuCauMuon>& getWaitQueue();
+    // 3. Truy cap hang doi cho
     const queue<YeuCauMuon>& getWaitQueue() const;
 
     // 7. Truy cap ngan xep lich su
-    stack<LichSuGiaoDich>& getHistoryStack();
     const stack<LichSuGiaoDich>& getHistoryStack() const;
 
     // 8. Lay toan bo danh sach giao dich va tim giao dich theo ma qua tang BLL

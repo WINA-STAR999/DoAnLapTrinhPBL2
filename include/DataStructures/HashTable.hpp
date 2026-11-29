@@ -1,7 +1,6 @@
 #ifndef HASH_TABLE_HPP
 #define HASH_TABLE_HPP
 
-#include <iostream>
 #include <string>
 
 using namespace std;
@@ -23,11 +22,10 @@ class HashTable {
 private:
     HashNode<K, V>** table; // Mang dong chua cac con tro tro den dau cac bucket chain
     int tableSize;          // Kich thuoc cua bang bam (mac dinh 101 tu ConfigManager)
-    int itemCount;          // So luong phan tu hien co trong bang bam
 
 public:
     // Ham tao bang bam voi kich thuoc truyen vao
-    HashTable(int size = 101) : tableSize(size), itemCount(0) {
+    HashTable(int size = 101) : tableSize(size) {
         table = new HashNode<K, V>*[tableSize];
         // Khoi tao tat ca cac bucket ban dau deu la nullptr
         for (int i = 0; i < tableSize; i++) {
@@ -75,7 +73,6 @@ public:
         HashNode<K, V>* newNode = new HashNode<K, V>(key, value);
         newNode->next = table[index];
         table[index] = newNode;
-        itemCount++;
     }
 
     // Tra cuu gia tri theo key trong O(1) thoi gian trung binh
@@ -112,7 +109,6 @@ public:
                 }
 
                 delete curr;
-                itemCount--;
                 return true;
             }
             prev = curr;
@@ -134,22 +130,6 @@ public:
             }
             table[i] = nullptr;
         }
-        itemCount = 0;
-    }
-
-    // Lay so luong phan tu hien co
-    int size() const {
-        return itemCount;
-    }
-
-    // Lay kich thuoc cua bang bam
-    int getTableSize() const {
-        return tableSize;
-    }
-
-    // Kiem tra bang bam co rong hay khong
-    bool isEmpty() const {
-        return itemCount == 0;
     }
 };
 

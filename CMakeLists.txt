@@ -34,5 +34,10 @@ set(SOURCES
     src/main.cpp
 )
 
-# Tao file thuc thi
-add_executable(LibraryManagement_PBL2 ${SOURCES})
+# Tao file thuc thi (khop ten LibraryManagement.exe trong Makefile va frontend/vite.config.js)
+add_executable(LibraryManagement ${SOURCES})
+
+# Lien ket thu vien shell32 tren Windows de ho tro CommandLineToArgvW trong src/main.cpp
+if(WIN32)
+    target_link_libraries(LibraryManagement PRIVATE shell32)
+endif()

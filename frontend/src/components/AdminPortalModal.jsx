@@ -167,6 +167,11 @@ export default function AdminPortalModal({
   const userSearchInputRef = useRef(null);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortWrapRef = useRef(null);
+  const workspaceBodyRef = useRef(null);
+  const bookFormRef = useRef(null);
+  const bookTitleInputRef = useRef(null);
+  const userFormRef = useRef(null);
+  const userNameInputRef = useRef(null);
 
   const createDefaultBookForm = (list = books) => ({
     maSach: getNextBookCode(list),
@@ -245,6 +250,14 @@ export default function AdminPortalModal({
       if (onClearEditBookRequest) {
         onClearEditBookRequest();
       }
+      requestAnimationFrame(() => {
+        if (workspaceBodyRef.current) {
+          workspaceBodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        if (bookTitleInputRef.current) {
+          bookTitleInputRef.current.focus({ preventScroll: true });
+        }
+      });
     }
   }, [isOpen, editBookRequest, onClearEditBookRequest]);
 
@@ -476,6 +489,16 @@ export default function AdminPortalModal({
       viTri: b.viTri,
       anhBia: b.anhBia || DEFAULT_COVER_PATH,
       anhGay: b.anhGay || DEFAULT_SPINE_PATH,
+    });
+    requestAnimationFrame(() => {
+      if (workspaceBodyRef.current) {
+        workspaceBodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (bookFormRef.current) {
+        bookFormRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (bookTitleInputRef.current) {
+        bookTitleInputRef.current.focus({ preventScroll: true });
+      }
     });
   };
 
@@ -734,7 +757,7 @@ export default function AdminPortalModal({
               className={`ws-tab-btn ${activeTab === 'readers' ? 'active' : ''}`}
               onClick={() => setActiveTab('readers')}
             >
-              Độc giả &amp; Tài khoản ({users.length})
+              Tài khoản hệ thống ({users.length})
             </button>
             <button
               type="button"
@@ -757,7 +780,7 @@ export default function AdminPortalModal({
           </button>
         </div>
 
-        <div className="workspace-body">
+        <div ref={workspaceBodyRef} className="workspace-body">
           {/* ================= PHAN HE 1: QUAN LY KHO SACH ================= */}
           {activeTab === 'books' && (
             <div className="ws-section-stack">
@@ -777,7 +800,19 @@ export default function AdminPortalModal({
               </div>
 
               {/* Form Them / Cap nhat Sach */}
-              <form className="ws-inline-form" onSubmit={handleBookSubmit}>
+              <form
+                ref={bookFormRef}
+                className={`ws-inline-form ${editingBook ? 'editing' : ''}`}
+                onSubmit={handleBookSubmit}
+              >
+                {editingBook && (
+                  <div className="ws-editing-banner">
+                    <span>
+                      Đang chỉnh sửa sách <strong>{bookForm.maSach}</strong> — Chỉnh sửa thông tin bên dưới rồi bấm{' '}
+                      <strong>Lưu cập nhật</strong>.
+                    </span>
+                  </div>
+                )}
                 <div className="ws-form-row">
                   <label className="form-field">
                     <span>Mã sách (BKxxx)</span>
@@ -795,6 +830,7 @@ export default function AdminPortalModal({
                   <label className="form-field flex-2">
                     <span>Tên sách</span>
                     <input
+                      ref={bookTitleInputRef}
                       type="text"
                       value={bookForm.tenSach}
                       onChange={(e) =>
@@ -1119,7 +1155,14 @@ export default function AdminPortalModal({
                   </thead>
                   <tbody>
                     {displayedBooks.map((b) => (
-                      <tr key={b.maSach}>
+                      <tr
+                        key={b.maSach}
+                        className={
+                          editingBook && bookForm.maSach === b.maSach
+                            ? 'ws-row-editing'
+                            : ''
+                        }
+                      >
                         <td className="mono-cell">{b.maSach}</td>
                         <td>
                           <strong>{getDisplayTitle(b)}</strong>
@@ -1179,7 +1222,19 @@ export default function AdminPortalModal({
                 <h3>Quản lý Tài khoản Độc giả &amp; Thủ thư ({users.length})</h3>
               </div>
 
-              <form className="ws-inline-form" onSubmit={handleUserSubmit}>
+              <form
+                ref={userFormRef}
+                className={`ws-inline-form ${editingUser ? 'editing' : ''}`}
+                onSubmit={handleUserSubmit}
+              >
+                {editingUser && (
+                  <div className="ws-editing-banner">
+                    <span>
+                      Đang chỉnh sửa tài khoản <strong>{userForm.maND}</strong> — Chỉnh sửa thông tin bên dưới rồi bấm{' '}
+                      <strong>Lưu cập nhật</strong>.
+                    </span>
+                  </div>
+                )}
                 <div className="ws-form-row">
                   <label className="form-field">
                     <span>Vai trò</span>
@@ -1215,6 +1270,7 @@ export default function AdminPortalModal({
                   <label className="form-field flex-2">
                     <span>Họ và tên</span>
                     <input
+                      ref={userNameInputRef}
                       type="text"
                       value={userForm.hoTen}
                       onChange={(e) =>
@@ -1365,7 +1421,14 @@ export default function AdminPortalModal({
                       </tr>
                     ) : (
                       displayedUsers.map((u) => (
-                        <tr key={u.maND}>
+                        <tr
+                          key={u.maND}
+                          className={
+                            editingUser && userForm.maND === u.maND
+                              ? 'ws-row-editing'
+                              : ''
+                          }
+                        >
                         <td className="mono-cell">{u.maND}</td>
                         <td>
                           <strong>{u.hoTen}</strong>
@@ -1393,6 +1456,24 @@ export default function AdminPortalModal({
                                   soDienThoai: u.soDienThoai,
                                   matKhau: '',
                                   caTruc: u.caTruc || 'Ca Sang',
+                                });
+                                requestAnimationFrame(() => {
+                                  if (workspaceBodyRef.current) {
+                                    workspaceBodyRef.current.scrollTo({
+                                      top: 0,
+                                      behavior: 'smooth',
+                                    });
+                                  } else if (userFormRef.current) {
+                                    userFormRef.current.scrollIntoView({
+                                      behavior: 'smooth',
+                                      block: 'start',
+                                    });
+                                  }
+                                  if (userNameInputRef.current) {
+                                    userNameInputRef.current.focus({
+                                      preventScroll: true,
+                                    });
+                                  }
                                 });
                               }}
                             >

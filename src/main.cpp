@@ -15,7 +15,6 @@
 #include "../include/BLL/ReaderService.h"
 #include "../include/BLL/BorrowService.h"
 #include <iostream>
-#include <fstream>
 #include <string>
 #include <cstdlib>
 
@@ -56,13 +55,9 @@ int handleApiCommand(int argc, char* argv[],
             if (argc >= 5 && string(argv[4]) != "__ALL__") {
                 keyword = argv[4];
             }
-            string scope = "all";
+            string scope = "title";
             if (argc >= 6 && string(argv[5]) != "") {
                 scope = argv[5];
-            }
-            bool reverseOrder = false;
-            if (argc >= 7 && (string(argv[6]) == "1" || string(argv[6]) == "reverse")) {
-                reverseOrder = true;
             }
 
             cout << "CONFIG|" << config.getMaxBorrowDays() << "|"
@@ -94,56 +89,40 @@ int handleApiCommand(int argc, char* argv[],
                         cout << "SEARCH_MODE|LINEAR_ON\n";
                         DoublyLinkedList<Sach> foundList;
                         bookService.searchByIdContains(keyword, foundList);
-                        Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
+                        Node<Sach>* bNode = foundList.getHead();
                         while (bNode != nullptr) {
                             cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                            bNode = reverseOrder ? bNode->prev : bNode->next;
+                            bNode = bNode->next;
                         }
-                    }
-                } else if (scope == "title") {
-                    // Tim kiem rieng theo Ten sach qua BookService::searchByTitle
-                    cout << "SEARCH_MODE|LINEAR_ON\n";
-                    DoublyLinkedList<Sach> foundList;
-                    bookService.searchByTitle(keyword, foundList);
-                    Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
-                    while (bNode != nullptr) {
-                        cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                        bNode = reverseOrder ? bNode->prev : bNode->next;
                     }
                 } else if (scope == "author") {
                     // Tim kiem rieng theo Tac gia qua BookService::searchByAuthor
                     cout << "SEARCH_MODE|LINEAR_ON\n";
                     DoublyLinkedList<Sach> foundList;
                     bookService.searchByAuthor(keyword, foundList);
-                    Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
+                    Node<Sach>* bNode = foundList.getHead();
                     while (bNode != nullptr) {
                         cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                        bNode = reverseOrder ? bNode->prev : bNode->next;
+                        bNode = bNode->next;
                     }
                 } else {
-                    // Tim kiem tong hop
-                    Sach* exactBook = bookService.searchById(toUpperAscii(keyword));
-                    if (exactBook != nullptr) {
-                        cout << "SEARCH_MODE|HASH_O1\n";
-                        cout << "BOOK|" << exactBook->serializeToFile() << "\n";
-                    } else {
-                        cout << "SEARCH_MODE|LINEAR_ON\n";
-                        DoublyLinkedList<Sach> foundList;
-                        bookService.searchByKeyword(keyword, foundList);
-                        Node<Sach>* bNode = reverseOrder ? foundList.getTail() : foundList.getHead();
-                        while (bNode != nullptr) {
-                            cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                            bNode = reverseOrder ? bNode->prev : bNode->next;
-                        }
+                    // Mac dinh tim kiem theo Ten sach qua BookService::searchByTitle
+                    cout << "SEARCH_MODE|LINEAR_ON\n";
+                    DoublyLinkedList<Sach> foundList;
+                    bookService.searchByTitle(keyword, foundList);
+                    Node<Sach>* bNode = foundList.getHead();
+                    while (bNode != nullptr) {
+                        cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
+                        bNode = bNode->next;
                     }
                 }
             } else {
                 cout << "SEARCH_MODE|ALL\n";
                 const DoublyLinkedList<Sach>& allBooks = bookService.getAllBooks();
-                Node<Sach>* bNode = reverseOrder ? allBooks.getTail() : allBooks.getHead();
+                Node<Sach>* bNode = allBooks.getHead();
                 while (bNode != nullptr) {
                     cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                    bNode = reverseOrder ? bNode->prev : bNode->next;
+                    bNode = bNode->next;
                 }
             }
 
@@ -214,12 +193,8 @@ int handleApiCommand(int argc, char* argv[],
             if (argc >= 6 && string(argv[5]) != "") {
                 ngayMuon = argv[5];
             }
-            string hanTra = "";
-            if (argc >= 7 && string(argv[6]) != "") {
-                hanTra = argv[6];
-            }
 
-            GiaoDich* gd = borrowService.borrowBook(maDocGia, maSach, ngayMuon, hanTra, true);
+            GiaoDich* gd = borrowService.borrowBook(maDocGia, maSach, ngayMuon, true);
             if (gd != nullptr) {
                 cout << "OK|BORROWED|" << gd->serializeToFile() << "\n";
             } else {
@@ -257,17 +232,13 @@ int handleApiCommand(int argc, char* argv[],
             if (argc >= 6 && string(argv[5]) != "") {
                 ngayMuon = argv[5];
             }
-            string hanTra = "";
-            if (argc >= 7 && string(argv[6]) != "") {
-                hanTra = argv[6];
-            }
 
-            GiaoDich* gd = borrowService.approveWaitlistRequest(maDocGia, maSach, ngayMuon, hanTra);
+            GiaoDich* gd = borrowService.approveWaitlistRequest(maDocGia, maSach, ngayMuon);
             cout << "OK|WAITLIST_APPROVED|" << gd->serializeToFile() << "\n";
             return 0;
         }
 
-        // 6. Tra cuu nhanh Ma sach, Ma giao dich hoac Ma nguoi dung O(1) qua BookService, BorrowService, ReaderService
+        // 6. Tra cuu nhanh Ma sach hoac Ma giao dich qua BookService, BorrowService
         if (action == "lookup") {
             if (argc < 4) {
                 cout << "ERR|Vui long nhap ma can tra cuu!\n";
@@ -277,11 +248,6 @@ int handleApiCommand(int argc, char* argv[],
             Sach* sach = bookService.searchById(code);
             if (sach != nullptr) {
                 cout << "OK|BOOK|" << sach->serializeToFile() << "\n";
-                return 0;
-            }
-            NguoiDung* user = readerService.getReaderById(code);
-            if (user != nullptr) {
-                cout << "OK|USER|" << user->serializeToFile() << "\n";
                 return 0;
             }
             GiaoDich* gd = borrowService.getTransactionById(code);
@@ -309,9 +275,8 @@ int handleApiCommand(int argc, char* argv[],
             string vt = argv[10];
             string bia = (argc >= 12) ? argv[11] : "";
             string gay = (argc >= 13) ? argv[12] : "";
-            int luotMuon = (argc >= 14) ? atoi(argv[13]) : 0;
 
-            Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
+            Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, 0);
             bookService.addBook(s);
             cout << "OK|ADDED|" << s.serializeToFile() << "\n";
             return 0;
@@ -338,7 +303,6 @@ int handleApiCommand(int argc, char* argv[],
             int luotMuon = (existing != nullptr) ? existing->getSoLuotMuon() : 0;
             if (argc >= 12 && string(argv[11]) != "") bia = argv[11];
             if (argc >= 13 && string(argv[12]) != "") gay = argv[12];
-            if (argc >= 14) luotMuon = atoi(argv[13]);
 
             Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
             bookService.updateBook(s);
@@ -376,13 +340,8 @@ int handleApiCommand(int argc, char* argv[],
             string hoTen = argv[5];
             string soDT = argv[6];
             string matKhau = argv[7];
-            if (matKhau == "" || matKhau == "__KEEP__") {
-                NguoiDung* current = readerService.getReaderById(maND);
-                if (current != nullptr) {
-                    matKhau = current->getMatKhau();
-                } else {
-                    matKhau = "pass123";
-                }
+            if (matKhau.empty()) {
+                matKhau = "pass123";
             }
             string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "");
 
@@ -408,13 +367,8 @@ int handleApiCommand(int argc, char* argv[],
             string hoTen = argv[5];
             string soDT = argv[6];
             string matKhau = argv[7];
-            if (matKhau == "" || matKhau == "__KEEP__") {
-                NguoiDung* current = readerService.getReaderById(maND);
-                if (current != nullptr) {
-                    matKhau = current->getMatKhau();
-                } else {
-                    matKhau = "pass123";
-                }
+            if (matKhau.empty()) {
+                matKhau = "pass123";
             }
             string extra = (argc >= 9) ? argv[8] : (role == "ADMIN" ? "Ca Sang" : "");
 
@@ -712,6 +666,7 @@ int main(int argc, char* argv[]) {
     } catch (...) {}
 
     FileLogger& logger = FileLogger::getInstance();
+    logger.setLogFilePath(config.getSystemLogPath());
 
     try {
         BookRepository bookRepo(config.getBooksPath());

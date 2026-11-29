@@ -14,5 +14,10 @@ bin/
 data/*.log
 !data/system.log
 
+# Bỏ qua thư mục build / node_modules / dist của Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
 #Bỏ qua file markdown
 PROJECT_SPEC.md

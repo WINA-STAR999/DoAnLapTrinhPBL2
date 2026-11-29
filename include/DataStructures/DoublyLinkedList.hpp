@@ -2,7 +2,6 @@
 #define DOUBLY_LINKED_LIST_HPP
 
 #include "../Interfaces/ISortStrategy.h"
-#include <iostream>
 
 using namespace std;
 
@@ -23,7 +22,6 @@ class DoublyLinkedList {
 private:
     Node<T>* head;      // Con tro quan ly node dau danh sach
     Node<T>* tail;      // Con tro quan ly node cuoi danh sach
-    int count;          // So luong phan tu hien co trong danh sach
 
     // Ham tach danh sach lam doi su dung ky thuat hai con tro fast va slow
     Node<T>* split(Node<T>* source) {
@@ -117,7 +115,7 @@ private:
 
 public:
     // Ham tao khoi tao danh sach rong
-    DoublyLinkedList() : head(nullptr), tail(nullptr), count(0) {}
+    DoublyLinkedList() : head(nullptr), tail(nullptr) {}
 
     // Ham huy giai phong toan bo bo nho cac node da cap phat dong
     ~DoublyLinkedList() {
@@ -144,24 +142,6 @@ public:
             tail = newNode;
         }
 
-        count++;
-        return &(newNode->data);
-    }
-
-    // Chen mot phan tu vao dau danh sach
-    T* insertHead(const T& value) {
-        Node<T>* newNode = new Node<T>(value);
-
-        if (head == nullptr) {
-            head = newNode;
-            tail = newNode;
-        } else {
-            newNode->next = head;
-            head->prev = newNode;
-            head = newNode;
-        }
-
-        count++;
         return &(newNode->data);
     }
 
@@ -200,21 +180,7 @@ public:
         }
 
         delete target;
-        count--;
         return true;
-    }
-
-    // Xoa phan tu dau tien thoa man dieu kien kiem tra (predicate)
-    template <typename Predicate>
-    bool removeIf(Predicate pred) {
-        Node<T>* curr = head;
-        while (curr != nullptr) {
-            if (pred(curr->data)) {
-                return removeNode(curr);
-            }
-            curr = curr->next;
-        }
-        return false;
     }
 
     // Thuc hien Merge Sort tai cho dua tren chien luoc duoc truyen vao
@@ -244,27 +210,11 @@ public:
         }
         head = nullptr;
         tail = nullptr;
-        count = 0;
     }
 
     // Lay con tro dau danh sach
     Node<T>* getHead() const {
         return head;
-    }
-
-    // Lay con tro cuoi danh sach
-    Node<T>* getTail() const {
-        return tail;
-    }
-
-    // Lay so luong phan tu trong danh sach
-    int size() const {
-        return count;
-    }
-
-    // Kiem tra danh sach co rong hay khong
-    bool isEmpty() const {
-        return count == 0;
     }
 };
 

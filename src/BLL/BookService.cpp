@@ -2,7 +2,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <iostream>
 
 using namespace std;
 
@@ -268,27 +267,6 @@ Sach* BookService::searchById(const string& maSach) const {
     return bookRepo->findById(maSach);
 }
 
-// 6. Tim kiem sach theo tu khoa (ten sach, tac gia, the loai) tuyen tinh O(n)
-void BookService::searchByKeyword(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
-    resultList.clear();
-    string kwLower = toLowerString(keyword);
-
-    Node<Sach>* curr = bookRepo->getBookList().getHead();
-    while (curr != nullptr) {
-        string tenLower = toLowerString(curr->data.getTenSach());
-        string tgLower = toLowerString(curr->data.getTacGia());
-        string tlLower = toLowerString(curr->data.getTheLoai());
-
-        // Kiem tra xem tu khoa co xuat hien trong ten sach, tac gia hoac the loai hay khong
-        if (tenLower.find(kwLower) != string::npos ||
-            tgLower.find(kwLower) != string::npos ||
-            tlLower.find(kwLower) != string::npos) {
-            resultList.insertTail(curr->data);
-        }
-        curr = curr->next;
-    }
-}
-
 // 6a. Tim kiem sach rieng theo truong Ten sach (dung string::find tim chuoi con trong chuoi me)
 void BookService::searchByTitle(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
     resultList.clear();
@@ -350,20 +328,11 @@ void BookService::sortBooks(int strategyChoice) {
 }
 
 // 8. Lay toan bo danh sach sach de hien thi
-DoublyLinkedList<Sach>& BookService::getAllBooks() {
-    return bookRepo->getBookList();
-}
-
 const DoublyLinkedList<Sach>& BookService::getAllBooks() const {
     return bookRepo->getBookList();
 }
 
-// 9. Kiem tra co the Undo hay khong
-bool BookService::canUndo() const {
-    return !undoStack.empty();
-}
-
-// 10. Lay so luong hanh dong trong Undo Stack
+// 9. Lay so luong hanh dong trong Undo Stack
 int BookService::getUndoCount() const {
     return (int)undoStack.size();
 }

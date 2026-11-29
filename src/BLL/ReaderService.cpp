@@ -1,5 +1,4 @@
 #include "../../include/BLL/ReaderService.h"
-#include <iostream>
 
 using namespace std;
 
@@ -233,10 +232,6 @@ void ReaderService::searchByPhone(const string& keyword, DoublyLinkedList<NguoiD
 }
 
 // 8. Lay toan bo danh sach nguoi dung
-DoublyLinkedList<NguoiDung*>& ReaderService::getAllUsers() {
-    return readerRepo->getUserList();
-}
-
 const DoublyLinkedList<NguoiDung*>& ReaderService::getAllUsers() const {
     return readerRepo->getUserList();
 }

@@ -97,7 +97,6 @@ export default function ReaderPortalModal({
         setBorrowSearchResult({
           scope,
           query: trimmed,
-          searchMode: data.searchMode || 'LINEAR_ON',
           transactions: matched,
         });
         const scopeObj =
@@ -150,9 +149,9 @@ export default function ReaderPortalModal({
   };
 
   // Danh sach dat cho cua doc gia
-  const myWaitItems = waitQueue
-    .map((q, idx) => ({ ...q, globalPos: idx + 1 }))
-    .filter((q) => q.maDocGia === currentUser.maND);
+  const myWaitItems = waitQueue.filter(
+    (q) => q.maDocGia === currentUser.maND
+  );
 
   // Lich su hoat dong ca nhan
   const myHistory = historyStack.filter((h) => h.maDocGia === currentUser.maND);

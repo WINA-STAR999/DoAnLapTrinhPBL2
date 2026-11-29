@@ -5,8 +5,6 @@
 #include "../Repositories/TransactionRepository.h"
 #include "../Interfaces/ILogger.h"
 #include "../Models/NguoiDung.h"
-#include "../Models/ThuThu.h"
-#include "../Models/DocGia.h"
 #include "../Validators/DataValidators.h"
 #include "../Exceptions/LibraryException.h"
 #include <string>
@@ -63,7 +61,6 @@ public:
     void searchByPhone(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const;
 
     // 8. Lay danh sach toan bo nguoi dung trong he thong
-    DoublyLinkedList<NguoiDung*>& getAllUsers();
     const DoublyLinkedList<NguoiDung*>& getAllUsers() const;
 };
 

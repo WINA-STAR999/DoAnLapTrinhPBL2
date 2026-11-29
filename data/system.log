@@ -88,3 +88,14 @@
 [2026-11-30 02:02:23] [INFO] [ConfigManager] Cap nhat MAX_BORROW_DAYS=15 vao data/config.ini thanh cong
 [2026-11-30 02:40:28] [INFO] [BookService] Sap xep sach thanh cong theo tieu chi: 1
 [2026-11-30 02:40:30] [ERROR] [BLL] [2026-11-30 02:40:30] [ERROR 100] [BookValidator] Ten sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!
+[2026-11-30 02:55:39] [INFO] [BorrowService] Sach BK002 het tren gia: Da them doc gia RD002 vao hang doi cho (FIFO)
+[2026-11-30 02:55:49] [INFO] [BorrowService] Sach BK002 het tren gia: Da them doc gia RD005 vao hang doi cho (FIFO)
+[2026-11-30 02:56:23] [INFO] [BorrowService] Tra sach thanh cong: GD015 (Tre: 0 ngay)
+[2026-11-30 02:56:23] [INFO] [BorrowService] Sach BK002 da ranh tren ke: Cho thu thu xac nhan cap sach cho doc gia trong hang doi
+[2026-11-30 02:56:58] [INFO] [BorrowService] Sach BK010 het tren gia: Da them doc gia RD008 vao hang doi cho (FIFO)
+[2026-11-30 02:57:12] [INFO] [BorrowService] Sach BK010 het tren gia: Da them doc gia RD001 vao hang doi cho (FIFO)
+[2026-11-30 03:00:03] [INFO] [BookService] Cap nhat sach thanh cong: BK010
+[2026-11-30 03:00:21] [INFO] [BookService] Undo sua sach: Da phuc hoi trang thai cu cua sach BK010
+[2026-11-30 03:03:23] [INFO] [BookService] Cap nhat sach thanh cong: BK010
+[2026-11-30 03:04:21] [INFO] [BookService] Cap nhat sach thanh cong: BK010
+[2026-11-30 03:41:39] [INFO] [BookService] Sap xep sach thanh cong theo tieu chi: 1

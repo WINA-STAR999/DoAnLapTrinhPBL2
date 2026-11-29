@@ -1,7 +1,6 @@
 #include "../../include/Utils/ConfigManager.h"
 #include "../../include/Exceptions/LibraryException.h"
 #include <fstream>
-#include <sstream>
 
 using namespace std;
 
@@ -83,17 +82,17 @@ void ConfigManager::loadFromFile(const string& filePath) {
                     maxBorrowDays = giaTriSo;
                 }
             } catch (...) {}
-        } else if (khoa == "BOOKS_PATH" || khoa == "BOOKS_FILE") {
+        } else if (khoa == "BOOKS_PATH") {
             if (!giaTri.empty()) booksPath = giaTri;
-        } else if (khoa == "READERS_PATH" || khoa == "READERS_FILE") {
+        } else if (khoa == "READERS_PATH") {
             if (!giaTri.empty()) readersPath = giaTri;
-        } else if (khoa == "TRANSACTIONS_PATH" || khoa == "TRANSACTIONS_FILE") {
+        } else if (khoa == "TRANSACTIONS_PATH") {
             if (!giaTri.empty()) transactionsPath = giaTri;
-        } else if (khoa == "WAITLIST_QUEUE_PATH" || khoa == "WAITLIST_QUEUE_FILE") {
+        } else if (khoa == "WAITLIST_QUEUE_PATH") {
             if (!giaTri.empty()) waitlistQueuePath = giaTri;
-        } else if (khoa == "HISTORY_STACK_PATH" || khoa == "HISTORY_STACK_FILE") {
+        } else if (khoa == "HISTORY_STACK_PATH") {
             if (!giaTri.empty()) historyStackPath = giaTri;
-        } else if (khoa == "SYSTEM_LOG_PATH" || khoa == "SYSTEM_LOG_FILE") {
+        } else if (khoa == "SYSTEM_LOG_PATH") {
             if (!giaTri.empty()) systemLogPath = giaTri;
         }
     }

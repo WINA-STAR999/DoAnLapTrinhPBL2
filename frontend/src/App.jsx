@@ -33,7 +33,6 @@ export default function App() {
       maxYear: 2026,
       undoCount: 0,
     },
-    searchMode: 'ALL',
     topBooks: [],
     books: [],
     users: [],
@@ -333,7 +332,7 @@ export default function App() {
       return;
     }
     // Phan luong 4 tab cua Thu thu
-    if (screenName.includes('Độc giả')) {
+    if (screenName.includes('Độc giả') || screenName.includes('Tài khoản')) {
       setAdminInitialTab('readers');
     } else if (screenName.includes('Mượn/Trả')) {
       setAdminInitialTab('borrows');
@@ -380,7 +379,6 @@ export default function App() {
         searchScope={searchScope}
         onSearchScopeChange={setSearchScope}
         onSearchSubmit={handleSearchSubmit}
-        categories={categories}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         notifications={notifications}

@@ -31,7 +31,6 @@ public:
 
     // Cac ham getter va setter cho cac thuoc tinh
     string getMaND() const;
-    void setMaND(const string& ma);
 
     string getHoTen() const;
     void setHoTen(const string& ten);
