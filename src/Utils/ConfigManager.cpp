@@ -83,23 +83,34 @@ void ConfigManager::loadFromFile(const string& filePath) {
                 }
             } catch (...) {}
         } else if (khoa == "BOOKS_PATH") {
-            if (!giaTri.empty()) booksPath = giaTri;
+            if (!giaTri.empty()) {
+                booksPath = giaTri;
+            }
         } else if (khoa == "READERS_PATH") {
-            if (!giaTri.empty()) readersPath = giaTri;
+            if (!giaTri.empty()) {
+                readersPath = giaTri;
+            }
         } else if (khoa == "TRANSACTIONS_PATH") {
-            if (!giaTri.empty()) transactionsPath = giaTri;
+            if (!giaTri.empty()) {
+                transactionsPath = giaTri;
+            }
         } else if (khoa == "WAITLIST_QUEUE_PATH") {
-            if (!giaTri.empty()) waitlistQueuePath = giaTri;
+            if (!giaTri.empty()) {
+                waitlistQueuePath = giaTri;
+            }
         } else if (khoa == "HISTORY_STACK_PATH") {
-            if (!giaTri.empty()) historyStackPath = giaTri;
+            if (!giaTri.empty()) {
+                historyStackPath = giaTri;
+            }
         } else if (khoa == "SYSTEM_LOG_PATH") {
-            if (!giaTri.empty()) systemLogPath = giaTri;
+            if (!giaTri.empty()) {
+                systemLogPath = giaTri;
+            }
         }
     }
     file.close();
 }
 
-// Luu cac thiet lap cau hinh hien tai xuong file
 void ConfigManager::saveToFile(const string& filePath) {
     ofstream file(filePath);
     if (!file.is_open()) {
@@ -119,7 +130,6 @@ void ConfigManager::saveToFile(const string& filePath) {
     file.close();
 }
 
-// Getter va Setter
 int ConfigManager::getMaxBorrowDays() const {
     return maxBorrowDays;
 }

@@ -3,7 +3,28 @@
 
 using namespace std;
 
-// Ham tao khoi tao duong dan va tu dong nap ca 3 tap tin vao bo nho RAM
+// Tach mot dong van ban ngan cach boi dau '|' thanh toi da maxFields truong
+static int splitPipeFields(const string& line, string truong[], int maxFields) {
+    int soTruong = 0;
+    string tuTam = "";
+
+    for (int i = 0; i < (int)line.length(); i++) {
+        if (line[i] == '|') {
+            if (soTruong < maxFields) {
+                truong[soTruong++] = tuTam;
+                tuTam = "";
+            }
+        } else {
+            tuTam += line[i];
+        }
+    }
+    if (soTruong < maxFields) {
+        truong[soTruong++] = tuTam;
+    }
+
+    return soTruong;
+}
+
 TransactionRepository::TransactionRepository(const string& transPath, const string& queuePath, const string& histPath) {
     if (transPath.empty()) {
         transactionsPath = ConfigManager::getInstance().getTransactionsPath();
@@ -54,8 +75,8 @@ GiaoDich* TransactionRepository::findById(const string& maGD) {
 GiaoDich* TransactionRepository::findActiveTransaction(const string& maDocGia, const string& maSach) {
     Node<GiaoDich>* curr = transactionList.getHead();
     while (curr != nullptr) {
-        if (curr->data.getMaDocGia() == maDocGia && 
-            curr->data.getMaSach() == maSach && 
+        if (curr->data.getMaDocGia() == maDocGia &&
+            curr->data.getMaSach() == maSach &&
             curr->data.getTrangThai() == "DANG_MUON") {
             return &(curr->data);
         }
@@ -194,29 +215,18 @@ void TransactionRepository::loadTransactionsFromFile() {
 
     string line;
     while (getline(file, line)) {
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         if (line.back() == '\r') {
             line.pop_back();
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
 
         string truong[7];
-        int soTruong = 0;
-        string tuTam = "";
-
-        for (int i = 0; i < (int)line.length(); i++) {
-            if (line[i] == '|') {
-                if (soTruong < 7) {
-                    truong[soTruong++] = tuTam;
-                    tuTam = "";
-                }
-            } else {
-                tuTam += line[i];
-            }
-        }
-        if (soTruong < 7) {
-            truong[soTruong++] = tuTam;
-        }
+        int soTruong = splitPipeFields(line, truong, 7);
 
         if (soTruong == 7) {
             GiaoDich gd(truong[0], truong[1], truong[2], truong[3], truong[4], truong[5], truong[6]);
@@ -254,29 +264,18 @@ void TransactionRepository::loadWaitQueueFromFile() {
 
     string line;
     while (getline(file, line)) {
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         if (line.back() == '\r') {
             line.pop_back();
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
 
         string truong[3];
-        int soTruong = 0;
-        string tuTam = "";
-
-        for (int i = 0; i < (int)line.length(); i++) {
-            if (line[i] == '|') {
-                if (soTruong < 3) {
-                    truong[soTruong++] = tuTam;
-                    tuTam = "";
-                }
-            } else {
-                tuTam += line[i];
-            }
-        }
-        if (soTruong < 3) {
-            truong[soTruong++] = tuTam;
-        }
+        int soTruong = splitPipeFields(line, truong, 3);
 
         if (soTruong == 3) {
             YeuCauMuon req(truong[0], truong[1], truong[2]);
@@ -315,29 +314,18 @@ void TransactionRepository::loadHistoryStackFromFile() {
 
     string line;
     while (getline(file, line)) {
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         if (line.back() == '\r') {
             line.pop_back();
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
 
         string truong[5];
-        int soTruong = 0;
-        string tuTam = "";
-
-        for (int i = 0; i < (int)line.length(); i++) {
-            if (line[i] == '|') {
-                if (soTruong < 5) {
-                    truong[soTruong++] = tuTam;
-                    tuTam = "";
-                }
-            } else {
-                tuTam += line[i];
-            }
-        }
-        if (soTruong < 5) {
-            truong[soTruong++] = tuTam;
-        }
+        int soTruong = splitPipeFields(line, truong, 5);
 
         if (soTruong == 5) {
             LichSuGiaoDich log(truong[0], truong[1], truong[2], truong[3], truong[4]);

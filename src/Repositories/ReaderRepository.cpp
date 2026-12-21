@@ -114,11 +114,15 @@ void ReaderRepository::loadFromFile() {
 
     string line;
     while (getline(file, line)) {
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         if (line.back() == '\r') {
             line.pop_back();
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
 
         // Su dung UserFactory de tao doi tuong da hinh (ThuThu hoac DocGia)
         try {

@@ -20,7 +20,7 @@ static string toLowerReaderStr(const string& str) {
 ReaderService::ReaderService(ReaderRepository* rRepo, TransactionRepository* tRepo, ILogger* log)
     : readerRepo(rRepo), transRepo(tRepo), logger(log) {}
 
-// 1. Xac thuc dang nhap trong O(1) nho bang bam HashTable
+// Xac thuc dang nhap trong O(1) nho bang bam HashTable
 NguoiDung* ReaderService::authenticate(const string& maND, const string& password) {
     // Tra cuu tai khoan trong bang bam O(1)
     NguoiDung* user = readerRepo->findById(maND);
@@ -41,7 +41,6 @@ NguoiDung* ReaderService::authenticate(const string& maND, const string& passwor
     return user;
 }
 
-// 2. Them nguoi dung moi vao he thong
 void ReaderService::addReader(NguoiDung* user) {
     if (user == nullptr) {
         throw ValidationException("Doi tuong nguoi dung khong duoc rong (nullptr)!", "ReaderService");
@@ -64,7 +63,6 @@ void ReaderService::addReader(NguoiDung* user) {
     }
 }
 
-// 3. Cap nhat thong tin nguoi dung
 void ReaderService::updateReader(NguoiDung* user) {
     if (user == nullptr) {
         throw ValidationException("Doi tuong nguoi dung khong duoc rong (nullptr)!", "ReaderService");
@@ -87,7 +85,6 @@ void ReaderService::updateReader(NguoiDung* user) {
     }
 }
 
-// 4. Xoa nguoi dung khoi he thong
 void ReaderService::deleteReader(const string& maND) {
     NguoiDung* user = readerRepo->findById(maND);
     if (user == nullptr) {
@@ -108,7 +105,6 @@ void ReaderService::deleteReader(const string& maND) {
     }
 }
 
-// 5. Thay doi mat khau
 void ReaderService::changePassword(const string& maND, const string& oldPass, const string& newPass) {
     NguoiDung* user = readerRepo->findById(maND);
     if (user == nullptr) {
@@ -138,7 +134,6 @@ void ReaderService::changePassword(const string& maND, const string& oldPass, co
     }
 }
 
-// 6. Cap nhat ho so ca nhan (ho ten, so dien thoai)
 void ReaderService::updateProfile(const string& maND, const string& newName, const string& newPhone) {
     NguoiDung* user = readerRepo->findById(maND);
     if (user == nullptr) {
@@ -174,17 +169,14 @@ void ReaderService::updateProfile(const string& maND, const string& newName, con
     }
 }
 
-// 7. Tra cuu nguoi dung theo ma trong O(1)
 NguoiDung* ReaderService::getReaderById(const string& maND) const {
     return readerRepo->findById(maND);
 }
 
-// 7a. Tim kiem nguoi dung theo chuoi con Ma tai khoan (duyet tuyen tinh O(n))
 void ReaderService::searchByIdContains(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const {
     resultList.clear();
     string kwLower = toLowerReaderStr(keyword);
 
-    // Duyet qua tung node trong danh sach lien ket doi cua ReaderRepository
     Node<NguoiDung*>* curr = readerRepo->getUserList().getHead();
     while (curr != nullptr) {
         if (curr->data != nullptr) {
@@ -197,7 +189,6 @@ void ReaderService::searchByIdContains(const string& keyword, DoublyLinkedList<N
     }
 }
 
-// 7b. Tim kiem nguoi dung theo Ho va ten (duyet tuyen tinh O(n), khong phan biet hoa thuong)
 void ReaderService::searchByName(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const {
     resultList.clear();
     string kwLower = toLowerReaderStr(keyword);
@@ -214,7 +205,6 @@ void ReaderService::searchByName(const string& keyword, DoublyLinkedList<NguoiDu
     }
 }
 
-// 7c. Tim kiem nguoi dung theo So dien thoai (duyet tuyen tinh O(n))
 void ReaderService::searchByPhone(const string& keyword, DoublyLinkedList<NguoiDung*>& resultList) const {
     resultList.clear();
     string kwLower = toLowerReaderStr(keyword);
@@ -231,7 +221,6 @@ void ReaderService::searchByPhone(const string& keyword, DoublyLinkedList<NguoiD
     }
 }
 
-// 8. Lay toan bo danh sach nguoi dung
 const DoublyLinkedList<NguoiDung*>& ReaderService::getAllUsers() const {
     return readerRepo->getUserList();
 }

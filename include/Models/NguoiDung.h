@@ -7,29 +7,20 @@ using namespace std;
 
 // Lop co so truu tuong NguoiDung dai dien cho tat ca nguoi dung trong he thong
 class NguoiDung {
-protected:
-    string maND;        // Ma dinh danh nguoi dung (vi du: AD001, RD001)
-    string hoTen;       // Ho va ten day du
-    string soDienThoai; // So dien thoai (10 chu so bat dau bang 0)
-    string matKhau;     // Mat khau dang nhap
-
 public:
-    // Ham tao khoi tao cac thong tin chung cua nguoi dung
     NguoiDung(const string& ma = "", const string& ten = "", const string& sdt = "", const string& mk = "");
 
-    // Ham huy ao de dam bao giai phong dung khi xoa thong qua con tro NguoiDung*
+    // Ham huy ao de dam bao giai phong dung khi xoa qua con tro NguoiDung*
     virtual ~NguoiDung() = default;
 
-    // Phuong thuc thuan ao tra ve vai tro: "ADMIN" hoac "READER"
+    // Tra ve vai tro: "ADMIN" hoac "READER"
     virtual string layVaiTro() const = 0;
 
-    // Phuong thuc thuan ao xuat chuoi du lieu ngan cach boi dau '|' de luu xuong file readers.txt
+    // Xuat chuoi du lieu ngan cach boi '|' de luu xuong readers.txt
     virtual string serializeToFile() const = 0;
 
-    // Kiem tra mat khau dang nhap co khop hay khong
     bool kiemTraMatKhau(const string& mk) const;
 
-    // Cac ham getter va setter cho cac thuoc tinh
     string getMaND() const;
 
     string getHoTen() const;
@@ -40,6 +31,12 @@ public:
 
     string getMatKhau() const;
     void setMatKhau(const string& mk);
+
+protected:
+    string maND;        // Vi du: AD001, RD001
+    string hoTen;
+    string soDienThoai; // 10 chu so bat dau bang 0
+    string matKhau;
 };
 
 #endif // NGUOI_DUNG_H

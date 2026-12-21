@@ -3,7 +3,6 @@
 
 using namespace std;
 
-// Ham phu tro chuyen chuoi ky tu ASCII ve chu thuong de tim kiem khong phan biet hoa thuong
 static string toLowerBorrowStr(const string& str) {
     string ketQua = "";
     for (int i = 0; i < (int)str.length(); i++) {
@@ -17,70 +16,62 @@ static string toLowerBorrowStr(const string& str) {
     return ketQua;
 }
 
-// 1. Muon sach
+BorrowService::BorrowService(BookRepository* bRepo, ReaderRepository* rRepo,
+                             TransactionRepository* tRepo, ILogger* log)
+    : bookRepo(bRepo), readerRepo(rRepo), transRepo(tRepo), logger(log) {}
+
 GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach,
                                     const string& ngayMuon, bool autoEnqueueIfOut) {
-    // 1. Kiem tra dinh dang ngay muon bang TransactionValidator
     TransactionValidator::validateDate(ngayMuon);
 
-    // 2. Kiem tra su ton tai cua doc gia trong O(1) qua bang bam
     NguoiDung* user = readerRepo->findById(maDocGia);
     if (user == nullptr) {
         throw EntityNotFoundException("Khong tim thay doc gia voi ma: " + maDocGia, "BorrowService");
     }
 
-    // Rang buoc: Chi doc gia (READER) moi duoc phep muon sach
+    // Chi doc gia (READER) moi duoc phep muon sach
     if (user->layVaiTro() != "READER") {
         throw BusinessRuleException("Chi nguoi dung co vai tro Doc Gia (READER) moi co the muon sach!", "BorrowService");
     }
 
-    // Rang buoc: Doc gia khong the muon cung 1 cuon sach 2 lan khi chua tra
+    // Khong cho muon cung 1 cuon sach 2 lan khi chua tra
     if (transRepo->findActiveTransaction(maDocGia, maSach) != nullptr) {
         throw BusinessRuleException("Doc gia dang muon cuon sach nay va chua tra!", "BorrowService");
     }
 
-    // 3. Kiem tra su ton tai cua sach trong O(1) qua bang bam
     Sach* sach = bookRepo->findById(maSach);
     if (sach == nullptr) {
         throw EntityNotFoundException("Khong tim thay sach voi ma: " + maSach, "BorrowService");
     }
 
-    // 4. Xu ly theo so luong sach hien co tren gia
     if (sach->getSoLuongHienCo() > 0) {
-        // Tu dong tinh han tra sach = ngayMuon + maxBorrowDays trong config.ini
         int maxDays = ConfigManager::getInstance().getMaxBorrowDays();
         string hanTraApDung = DateUtils::addDays(ngayMuon, maxDays);
 
-        // Giam 1 quyen sach tren gia, dong thoi tang so luot muon len 1 de thong ke Top 10
         sach->giamSoLuongHienCo();
         sach->tangSoLuotMuon();
         bookRepo->saveToFile();
 
-        // Sinh ma giao dich moi va them vao TransactionRepository
         string maGD = generateTransactionId();
         GiaoDich gd(maGD, maDocGia, maSach, ngayMuon, hanTraApDung, "CHUA_TRA", "DANG_MUON");
         transRepo->add(gd);
 
-        // Day vao ngan xep LichSuGiaoDich (LIFO)
         string maLog = generateHistoryId();
         LichSuGiaoDich log(maLog, "MUON_SACH", maSach, maDocGia, ngayMuon);
         transRepo->pushHistory(log);
 
-        // Ghi nhat ky hoat dong
         if (logger != nullptr) {
             logger->logInfo("BorrowService", "Muon sach thanh cong: " + maDocGia + " muon " + maSach + " (Ma GD: " + maGD + ", Han tra: " + hanTraApDung + ")");
         }
 
         return transRepo->findById(maGD);
     } else {
-        // Truong hop sach da het tren gia (soLuongHienCo == 0)
+        // Sach da het tren gia -> dua vao hang doi cho FIFO neu duoc bat
         if (autoEnqueueIfOut) {
-            // Kiem tra neu doc gia da dang ky trong hang doi cua sach nay thi khong enqueue lai
             if (transRepo->isReaderInWaitQueue(maDocGia, maSach)) {
                 throw BusinessRuleException("Doc gia da nam trong hang doi cho cua cuon sach nay!", "BorrowService");
             }
 
-            // Xep vao cuoi hang doi cho (FIFO) va dong bo xuong waitlist_queue.txt
             YeuCauMuon req(maDocGia, maSach, ngayMuon);
             transRepo->enqueueWaitlist(req);
 
@@ -92,12 +83,175 @@ GiaoDich* BorrowService::borrowBook(const string& maDocGia, const string& maSach
     }
 }
 
-// Ham khoi tao nhan cac phu thuoc thong qua Constructor Dependency Injection
-BorrowService::BorrowService(BookRepository* bRepo, ReaderRepository* rRepo,
-                             TransactionRepository* tRepo, ILogger* log)
-    : bookRepo(bRepo), readerRepo(rRepo), transRepo(tRepo), logger(log) {}
+int BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe) {
+    TransactionValidator::validateDate(ngayTraThucTe);
 
-// Ham sinh ma giao dich tiep theo (vi du: GD001, GD002, GD004...)
+    GiaoDich* gd = transRepo->findById(maGD);
+    if (gd == nullptr) {
+        throw EntityNotFoundException("Khong tim thay giao dich voi ma: " + maGD, "BorrowService");
+    }
+
+    if (gd->getTrangThai() == "DA_TRA") {
+        throw BusinessRuleException("Giao dich nay da duoc tra sach truoc do!", "BorrowService");
+    }
+
+    int soNgayTre = DateUtils::diffDays(gd->getHanTra(), ngayTraThucTe);
+    string loaiLichSu = (soNgayTre > 0) ? "TRA_SACH_TRE" : "TRA_SACH_DUNG_HAN";
+
+    gd->setNgayTraThucTe(ngayTraThucTe);
+    gd->setTrangThai("DA_TRA");
+    transRepo->saveTransactionsToFile();
+
+    Sach* sach = bookRepo->findById(gd->getMaSach());
+    if (sach != nullptr) {
+        sach->tangSoLuongHienCo();
+        bookRepo->saveToFile();
+    }
+
+    string maLog = generateHistoryId();
+    LichSuGiaoDich log(maLog, loaiLichSu, gd->getMaSach(), gd->getMaDocGia(), ngayTraThucTe);
+    transRepo->pushHistory(log);
+
+    if (logger != nullptr) {
+        logger->logInfo("BorrowService", "Tra sach thanh cong: " + maGD + " (Tre: " + to_string(soNgayTre) + " ngay)");
+    }
+
+    // Giu nguyen hang doi cho de thu thu xac nhan cap sach thu cong
+    if (transRepo->hasWaitingForBook(gd->getMaSach())) {
+        if (logger != nullptr) {
+            logger->logInfo("BorrowService", "Sach " + gd->getMaSach() + " da ranh tren ke: Cho thu thu xac nhan cap sach cho doc gia trong hang doi");
+        }
+    }
+
+    return soNgayTre;
+}
+
+GiaoDich* BorrowService::approveWaitlistRequest(const string& maDocGia, const string& maSach,
+                                                const string& ngayMuon) {
+    TransactionValidator::validateDate(ngayMuon);
+
+    NguoiDung* user = readerRepo->findById(maDocGia);
+    if (user == nullptr) {
+        throw EntityNotFoundException("Khong tim thay doc gia voi ma: " + maDocGia, "BorrowService");
+    }
+    if (user->layVaiTro() != "READER") {
+        throw BusinessRuleException("Chi nguoi dung co vai tro Doc Gia (READER) moi co the muon sach!", "BorrowService");
+    }
+
+    Sach* sach = bookRepo->findById(maSach);
+    if (sach == nullptr) {
+        throw EntityNotFoundException("Khong tim thay sach voi ma: " + maSach, "BorrowService");
+    }
+    if (sach->getSoLuongHienCo() <= 0) {
+        throw BusinessRuleException("Sach " + maSach + " hien chua co san tren ke de xac nhan cho muon!", "BorrowService");
+    }
+
+    if (!transRepo->isReaderInWaitQueue(maDocGia, maSach)) {
+        throw EntityNotFoundException("Khong tim thay yeu cau dat cho cua doc gia " + maDocGia + " doi voi sach " + maSach, "BorrowService");
+    }
+
+    if (transRepo->findActiveTransaction(maDocGia, maSach) != nullptr) {
+        throw BusinessRuleException("Doc gia dang muon cuon sach nay va chua tra!", "BorrowService");
+    }
+
+    // Lap phieu muon truoc; chi xoa khoi waitQueue khi lap phieu thanh cong
+    GiaoDich* gd = borrowBook(maDocGia, maSach, ngayMuon, false);
+    if (gd == nullptr) {
+        throw BusinessRuleException("Khong the lap phieu muon tu danh sach cho!", "BorrowService");
+    }
+
+    YeuCauMuon removedReq;
+    transRepo->removeWaitlistRequest(maDocGia, maSach, removedReq);
+
+    if (logger != nullptr) {
+        logger->logInfo("BorrowService", "Thu thu xac nhan cap sach tu hang doi: " + maDocGia + " muon " + maSach + " (Ma GD: " + gd->getMaGD() + ", Han tra: " + gd->getHanTra() + ")");
+    }
+
+    return gd;
+}
+
+const queue<YeuCauMuon>& BorrowService::getWaitQueue() const {
+    return transRepo->getWaitQueue();
+}
+
+const stack<LichSuGiaoDich>& BorrowService::getHistoryStack() const {
+    return transRepo->getHistoryStack();
+}
+
+const DoublyLinkedList<GiaoDich>& BorrowService::getAllTransactions() const {
+    return transRepo->getTransactionList();
+}
+
+GiaoDich* BorrowService::getTransactionById(const string& maGD) const {
+    return transRepo->findById(maGD);
+}
+
+void BorrowService::getActiveTransactionsByReader(const string& maDocGia, DoublyLinkedList<GiaoDich>& resultList) const {
+    resultList.clear();
+    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
+    while (curr != nullptr) {
+        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
+            resultList.insertTail(curr->data);
+        }
+        curr = curr->next;
+    }
+}
+
+void BorrowService::searchActiveBorrowsByTicketId(const string& maDocGia, const string& keyword,
+                                                  DoublyLinkedList<GiaoDich>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerBorrowStr(keyword);
+
+    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
+    while (curr != nullptr) {
+        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
+            string maGDLower = toLowerBorrowStr(curr->data.getMaGD());
+            if (maGDLower.find(kwLower) != string::npos) {
+                resultList.insertTail(curr->data);
+            }
+        }
+        curr = curr->next;
+    }
+}
+
+void BorrowService::searchActiveBorrowsByBookId(const string& maDocGia, const string& keyword,
+                                                DoublyLinkedList<GiaoDich>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerBorrowStr(keyword);
+
+    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
+    while (curr != nullptr) {
+        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
+            string maSachLower = toLowerBorrowStr(curr->data.getMaSach());
+            if (maSachLower.find(kwLower) != string::npos) {
+                resultList.insertTail(curr->data);
+            }
+        }
+        curr = curr->next;
+    }
+}
+
+// Duyet cac phieu dang muon cua doc gia, tra cuu Sach* O(1) qua HashTable de so khop tenSach
+void BorrowService::searchActiveBorrowsByBookTitle(const string& maDocGia, const string& keyword,
+                                                   DoublyLinkedList<GiaoDich>& resultList) const {
+    resultList.clear();
+    string kwLower = toLowerBorrowStr(keyword);
+
+    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
+    while (curr != nullptr) {
+        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
+            Sach* sach = bookRepo->findById(curr->data.getMaSach());
+            if (sach != nullptr) {
+                string tenSachLower = toLowerBorrowStr(sach->getTenSach());
+                if (tenSachLower.find(kwLower) != string::npos) {
+                    resultList.insertTail(curr->data);
+                }
+            }
+        }
+        curr = curr->next;
+    }
+}
+
 string BorrowService::generateTransactionId() const {
     int maxId = 0;
     Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
@@ -120,7 +274,6 @@ string BorrowService::generateTransactionId() const {
     return string(buffer);
 }
 
-// Ham sinh ma nhat ky tiep theo (vi du: LG101, LG104...)
 string BorrowService::generateHistoryId() const {
     int maxId = 100;
     stack<LichSuGiaoDich> tempStack = transRepo->getHistoryStack();
@@ -141,196 +294,4 @@ string BorrowService::generateHistoryId() const {
     char buffer[15];
     snprintf(buffer, sizeof(buffer), "LG%03d", nextId);
     return string(buffer);
-}
-
-// 2. Tra sach
-int BorrowService::returnBook(const string& maGD, const string& ngayTraThucTe) {
-    // 1. Kiem tra dinh dang ngay tra thuc te bang TransactionValidator
-    TransactionValidator::validateDate(ngayTraThucTe);
-
-    // 2. Tim kiem giao dich theo maGD
-    GiaoDich* gd = transRepo->findById(maGD);
-    if (gd == nullptr) {
-        throw EntityNotFoundException("Khong tim thay giao dich voi ma: " + maGD, "BorrowService");
-    }
-
-    if (gd->getTrangThai() == "DA_TRA") {
-        throw BusinessRuleException("Giao dich nay da duoc tra sach truoc do!", "BorrowService");
-    }
-
-    // 3. Tinh so ngay qua han giua hanTra va ngayTraThucTe
-    int soNgayTre = DateUtils::diffDays(gd->getHanTra(), ngayTraThucTe);
-    string loaiLichSu = (soNgayTre > 0) ? "TRA_SACH_TRE" : "TRA_SACH_DUNG_HAN";
-
-    // 4. Cap nhat thong tin giao dich sang DA_TRA
-    gd->setNgayTraThucTe(ngayTraThucTe);
-    gd->setTrangThai("DA_TRA");
-    transRepo->saveTransactionsToFile();
-
-    // 5. Tang so luong sach tren gia len 1
-    Sach* sach = bookRepo->findById(gd->getMaSach());
-    if (sach != nullptr) {
-        sach->tangSoLuongHienCo();
-        bookRepo->saveToFile();
-    }
-
-    // 6. Ghi vao History Stack
-    string maLog = generateHistoryId();
-    LichSuGiaoDich log(maLog, loaiLichSu, gd->getMaSach(), gd->getMaDocGia(), ngayTraThucTe);
-    transRepo->pushHistory(log);
-
-    if (logger != nullptr) {
-        logger->logInfo("BorrowService", "Tra sach thanh cong: " + maGD + " (Tre: " + to_string(soNgayTre) + " ngay)");
-    }
-
-    // 7. Kiem tra hang doi cho: Khong tu dong cap sach ma giu lai trong waitQueue de Thu thu xac nhan cho muon
-    if (transRepo->hasWaitingForBook(gd->getMaSach())) {
-        if (logger != nullptr) {
-            logger->logInfo("BorrowService", "Sach " + gd->getMaSach() + " da ranh tren ke: Cho thu thu xac nhan cap sach cho doc gia trong hang doi");
-        }
-    }
-
-    return soNgayTre;
-}
-
-// 2b. Xac nhan cho doc gia trong danh sach dat cho muon sach khi sach da ranh
-GiaoDich* BorrowService::approveWaitlistRequest(const string& maDocGia, const string& maSach,
-                                                const string& ngayMuon) {
-    // 1. Kiem tra dinh dang ngay muon
-    TransactionValidator::validateDate(ngayMuon);
-
-    // 2. Kiem tra su ton tai cua doc gia trong O(1) qua bang bam
-    NguoiDung* user = readerRepo->findById(maDocGia);
-    if (user == nullptr) {
-        throw EntityNotFoundException("Khong tim thay doc gia voi ma: " + maDocGia, "BorrowService");
-    }
-    if (user->layVaiTro() != "READER") {
-        throw BusinessRuleException("Chi nguoi dung co vai tro Doc Gia (READER) moi co the muon sach!", "BorrowService");
-    }
-
-    // 3. Kiem tra su ton tai va tinh trang san sang cua sach trong O(1) qua bang bam
-    Sach* sach = bookRepo->findById(maSach);
-    if (sach == nullptr) {
-        throw EntityNotFoundException("Khong tim thay sach voi ma: " + maSach, "BorrowService");
-    }
-    if (sach->getSoLuongHienCo() <= 0) {
-        throw BusinessRuleException("Sach " + maSach + " hien chua co san tren ke de xac nhan cho muon!", "BorrowService");
-    }
-
-    // 4. Kiem tra doc gia co thuc su dang nam trong hang doi cho cua cuon sach nay hay khong
-    if (!transRepo->isReaderInWaitQueue(maDocGia, maSach)) {
-        throw EntityNotFoundException("Khong tim thay yeu cau dat cho cua doc gia " + maDocGia + " doi voi sach " + maSach, "BorrowService");
-    }
-
-    // 5. Kiem tra doc gia khong dang muon cung cuon sach nay
-    if (transRepo->findActiveTransaction(maDocGia, maSach) != nullptr) {
-        throw BusinessRuleException("Doc gia dang muon cuon sach nay va chua tra!", "BorrowService");
-    }
-
-    // 6. Lap phieu muon chinh thuc truoc, neu thanh cong moi go bo yeu cau khoi hang doi cho
-    GiaoDich* gd = borrowBook(maDocGia, maSach, ngayMuon, false);
-    if (gd == nullptr) {
-        throw BusinessRuleException("Khong the lap phieu muon tu danh sach cho!", "BorrowService");
-    }
-
-    // 7. Go bo yeu cau vua duoc duyet khoi hang doi FIFO va luu xuong waitlist_queue.txt
-    YeuCauMuon removedReq;
-    transRepo->removeWaitlistRequest(maDocGia, maSach, removedReq);
-
-    if (logger != nullptr) {
-        logger->logInfo("BorrowService", "Thu thu xac nhan cap sach tu hang doi: " + maDocGia + " muon " + maSach + " (Ma GD: " + gd->getMaGD() + ", Han tra: " + gd->getHanTra() + ")");
-    }
-
-    return gd;
-}
-
-// 3. Truy cap hang doi cho
-const queue<YeuCauMuon>& BorrowService::getWaitQueue() const {
-    return transRepo->getWaitQueue();
-}
-
-// 7. Truy cap ngan xep lich su
-const stack<LichSuGiaoDich>& BorrowService::getHistoryStack() const {
-    return transRepo->getHistoryStack();
-}
-
-// 8. Lay toan bo danh sach giao dich thong qua tang BLL
-const DoublyLinkedList<GiaoDich>& BorrowService::getAllTransactions() const {
-    return transRepo->getTransactionList();
-}
-
-// Tim giao dich theo ma giao dich thong qua tang BLL
-GiaoDich* BorrowService::getTransactionById(const string& maGD) const {
-    return transRepo->findById(maGD);
-}
-
-// 9. Lay danh sach cac phieu dang muon (DANG_MUON) cua mot doc gia cu the
-void BorrowService::getActiveTransactionsByReader(const string& maDocGia, DoublyLinkedList<GiaoDich>& resultList) const {
-    resultList.clear();
-    // Duyet danh sach lien ket doi giao dich va loc theo maDocGia + trangThai DANG_MUON
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
-            resultList.insertTail(curr->data);
-        }
-        curr = curr->next;
-    }
-}
-
-// 10a. Tim kiem phieu dang muon cua doc gia theo Ma phieu (duyet tuyen tinh O(n))
-void BorrowService::searchActiveBorrowsByTicketId(const string& maDocGia, const string& keyword,
-                                                  DoublyLinkedList<GiaoDich>& resultList) const {
-    resultList.clear();
-    string kwLower = toLowerBorrowStr(keyword);
-
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
-            string maGDLower = toLowerBorrowStr(curr->data.getMaGD());
-            if (maGDLower.find(kwLower) != string::npos) {
-                resultList.insertTail(curr->data);
-            }
-        }
-        curr = curr->next;
-    }
-}
-
-// 10b. Tim kiem phieu dang muon cua doc gia theo Ma sach (duyet tuyen tinh O(n))
-void BorrowService::searchActiveBorrowsByBookId(const string& maDocGia, const string& keyword,
-                                                DoublyLinkedList<GiaoDich>& resultList) const {
-    resultList.clear();
-    string kwLower = toLowerBorrowStr(keyword);
-
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
-            string maSachLower = toLowerBorrowStr(curr->data.getMaSach());
-            if (maSachLower.find(kwLower) != string::npos) {
-                resultList.insertTail(curr->data);
-            }
-        }
-        curr = curr->next;
-    }
-}
-
-// 10c. Tim kiem phieu dang muon cua doc gia theo Ten sach
-// Duyet cac phieu dang muon cua doc gia, tra cuu Sach* O(1) qua HashTable trong BookRepository de so khop tenSach
-void BorrowService::searchActiveBorrowsByBookTitle(const string& maDocGia, const string& keyword,
-                                                   DoublyLinkedList<GiaoDich>& resultList) const {
-    resultList.clear();
-    string kwLower = toLowerBorrowStr(keyword);
-
-    Node<GiaoDich>* curr = transRepo->getTransactionList().getHead();
-    while (curr != nullptr) {
-        if (curr->data.getMaDocGia() == maDocGia && curr->data.getTrangThai() == "DANG_MUON") {
-            Sach* sach = bookRepo->findById(curr->data.getMaSach());
-            if (sach != nullptr) {
-                string tenSachLower = toLowerBorrowStr(sach->getTenSach());
-                if (tenSachLower.find(kwLower) != string::npos) {
-                    resultList.insertTail(curr->data);
-                }
-            }
-        }
-        curr = curr->next;
-    }
 }

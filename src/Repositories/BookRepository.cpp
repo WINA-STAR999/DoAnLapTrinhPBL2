@@ -85,12 +85,15 @@ void BookRepository::loadFromFile() {
 
     string line;
     while (getline(file, line)) {
-        // Bo qua cac dong trong hoac dong chua ky tu xuong dong cua Windows
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         if (line.back() == '\r') {
             line.pop_back();
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
 
         // Tach cac truong du lieu bang ky tu '|' (dung 11 truong theo chuan file data/books.txt)
         string truong[11];

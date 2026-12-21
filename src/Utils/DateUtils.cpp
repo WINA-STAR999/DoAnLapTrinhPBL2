@@ -31,27 +31,30 @@ int DateUtils::daysInMonth(int month, int year) {
     return 0;
 }
 
+bool DateUtils::isValidDate(const string& dateStr) {
+    int ngay = 0, thang = 0, nam = 0;
+    return parseDate(dateStr, ngay, thang, nam);
+}
+
 // Tach chuoi DD/MM/YYYY thanh cac so nguyen ngay, thang, nam
 bool DateUtils::parseDate(const string& dateStr, int& day, int& month, int& year) {
-    // Chuoi phai co do dai dung 10 ky tu (vi du: 01/10/2026)
     if (dateStr.length() != 10) {
         return false;
     }
 
-    // Ky tu thu 2 va thu 5 phai la dau gach cheo '/'
     if (dateStr[2] != '/' || dateStr[5] != '/') {
         return false;
     }
 
-    // Cac vi tri con lai phai la chu so tu '0' den '9'
     for (int i = 0; i < (int)dateStr.length(); i++) {
-        if (i == 2 || i == 5) continue;
+        if (i == 2 || i == 5) {
+            continue;
+        }
         if (dateStr[i] < '0' || dateStr[i] > '9') {
             return false;
         }
     }
 
-    // Chuyen cac phan chuoi con thanh so nguyen
     try {
         day = stoi(dateStr.substr(0, 2));
         month = stoi(dateStr.substr(3, 2));
@@ -60,7 +63,6 @@ bool DateUtils::parseDate(const string& dateStr, int& day, int& month, int& year
         return false;
     }
 
-    // Kiem tra khoang gia tri hop le
     if (year < 1 || year > 9999) {
         return false;
     }
@@ -75,12 +77,6 @@ bool DateUtils::parseDate(const string& dateStr, int& day, int& month, int& year
     }
 
     return true;
-}
-
-// Kiem tra tinh hop le cua chuoi ngay
-bool DateUtils::isValidDate(const string& dateStr) {
-    int ngay = 0, thang = 0, nam = 0;
-    return parseDate(dateStr, ngay, thang, nam);
 }
 
 // Chuyen ngay/thang/nam ve tong so ngay ke tu nam 1

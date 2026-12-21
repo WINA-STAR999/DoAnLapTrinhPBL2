@@ -12,57 +12,40 @@
 
 using namespace std;
 
-// Lop BookRepository quan ly luu tru va truy xuat du lieu sach trong thu vien
-// Ket hop giua DoublyLinkedList<Sach> (luu tru thuc the) va HashTable<string, Sach*> (chi muc O(1))
+// Ket hop DoublyLinkedList<Sach> (luu tru thuc the) va HashTable<string, Sach*> (chi muc O(1))
 class BookRepository : public IRepository<Sach, string> {
-private:
-    DoublyLinkedList<Sach> bookList;     // Danh sach lien ket doi so huu cac doi tuong Sach trong RAM
-    HashTable<string, Sach*> bookHash;   // Bang bam luu con tro Sach* tro truc tiep vao Node ben trong bookList
-    string filePath;                     // Duong dan file data/books.txt
-
 public:
-    // Ham tao: khoi tao repo voi kich thuoc bang bam va tu dong nap du lieu tu file
     BookRepository(const string& path = "");
-
-    // Ham huy mac dinh
     virtual ~BookRepository() = default;
 
-    // Them sach moi vao danh sach, lay con tro Sach* luu vao bang bam va dong bo xuong file
     void add(const Sach& s) override;
 
-    // Cap nhat thong tin sach tai cho (in-place) tren con tro lay tu bang bam va dong bo xuong file
+    // Cap nhat tai cho (in-place) tren con tro lay tu bang bam de giu nguyen dia chi trong HashTable
     void update(const Sach& s) override;
 
-    // Xoa sach khoi bang bam va danh sach lien ket doi, sau do dong bo xuong file
     bool remove(const string& maSach) override;
 
-    // Tra cuu nhanh sach theo ma sach trong O(1) nho bang bam (tra ve nullptr neu khong tim thay)
+    // Tra cuu O(1) theo ma sach; tra ve nullptr neu khong tim thay
     Sach* findById(const string& maSach) override;
 
-    // Nap toan bo danh sach sach tu file data/books.txt vao RAM
     void loadFromFile() override;
-
-    // Ghi toan bo danh sach sach hien co trong RAM xuong file data/books.txt
     void saveToFile() override;
 
-    // Lay tham chieu hang den danh sach lien ket doi de duyet qua tung cuon sach
     const DoublyLinkedList<Sach>& getBookList() const;
 
-    // Sap xep danh sach sach tai cho theo chien luoc ISortStrategy (Merge Sort)
-    // Thuat toan Merge Sort noi lai con tro next/prev ma khong doi dia chi data nen HashTable van hop le
+    // Sap xep tai cho bang Merge Sort: chi noi lai con tro next/prev nen HashTable van hop le
     void sort(const ISortStrategy<Sach>& strategy);
 
-    // Xoa toan bo du lieu trong bo nho RAM
     void clear();
 
-    // Ghi file anh nhi phan (anh bia / anh gay) xuong thu muc data/images/
     void saveImageFile(const string& duongDanFile, const unsigned char* duLieu, int kichThuoc);
-
-    // Kiem tra file anh da ton tai trong thu muc data/images/ hay chua
     bool imageFileExists(const string& duongDanFile) const;
-
-    // Doc file anh nhi phan tu thu muc data/images/ ra bo nho dong
     bool readImageFile(const string& duongDanFile, unsigned char*& outDuLieu, int& outKichThuoc) const;
+
+private:
+    DoublyLinkedList<Sach> bookList;     // So huu cac doi tuong Sach trong RAM
+    HashTable<string, Sach*> bookHash;   // Luu con tro Sach* tro truc tiep vao Node trong bookList
+    string filePath;                     // Duong dan file data/books.txt
 };
 
 #endif // BOOK_REPOSITORY_H

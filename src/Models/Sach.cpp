@@ -16,8 +16,7 @@ static bool laChuoiRong(const string& s) {
     return true;
 }
 
-// Khoi tao day du thong tin mot cuon sach (11 thuoc tinh)
-Sach::Sach(const string& ma, const string& ten, const string& tg, const string& tl, 
+Sach::Sach(const string& ma, const string& ten, const string& tg, const string& tl,
            int nam, int tongSL, int slHienCo, const string& vt,
            const string& bia, const string& gay, int luotMuon)
     : maSach(ma), tenSach(ten), tacGia(tg), theLoai(tl),
@@ -36,15 +35,13 @@ Sach::Sach(const string& ma, const string& ten, const string& tg, const string& 
     }
 }
 
-// Xuat chuoi 11 truong ngan cach boi '|' de luu xuong file data/books.txt
 string Sach::serializeToFile() const {
-    return maSach + "|" + tenSach + "|" + tacGia + "|" + theLoai + "|" + 
-           to_string(namXB) + "|" + to_string(tongSoLuong) + "|" + 
+    return maSach + "|" + tenSach + "|" + tacGia + "|" + theLoai + "|" +
+           to_string(namXB) + "|" + to_string(tongSoLuong) + "|" +
            to_string(soLuongHienCo) + "|" + viTri + "|" + anhBia + "|" + anhGay + "|" +
            to_string(soLuotMuon);
 }
 
-// Cac ham getter
 string Sach::getMaSach() const {
     return maSach;
 }

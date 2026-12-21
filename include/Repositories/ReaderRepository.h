@@ -13,48 +13,35 @@
 
 using namespace std;
 
-// Lop ReaderRepository quan ly luu tru va truy xuat nguoi dung (ThuThu va DocGia)
 // Quan ly bo nho da hinh thong qua DoublyLinkedList<NguoiDung*> va HashTable<string, NguoiDung*>
 class ReaderRepository : public IRepository<NguoiDung*, string, NguoiDung*> {
-private:
-    DoublyLinkedList<NguoiDung*> userList;     // Danh sach lien ket doi quan ly cac con tro da hinh NguoiDung*
-    HashTable<string, NguoiDung*> userHash;    // Bang bam tra cuu nhanh nguoi dung theo maND trong O(1)
-    string filePath;                           // Duong dan den file data/readers.txt
-
 public:
-    // Ham tao: khoi tao bang bam va nap danh sach nguoi dung tu file
     ReaderRepository(const string& path = "");
-
-    // Ham huy: giai phong toan bo bo nho dong cac con tro NguoiDung*
     virtual ~ReaderRepository();
 
     // Khong cho phep sao chep nong de tranh loi con tro treo
     ReaderRepository(const ReaderRepository&) = delete;
     ReaderRepository& operator=(const ReaderRepository&) = delete;
 
-    // Them nguoi dung moi vao danh sach va bang bam, sau do luu xuong file
     void add(NguoiDung* const& user) override;
-
-    // Cap nhat thong tin nguoi dung da ton tai va dong bo xuong file
     void update(NguoiDung* const& user) override;
-
-    // Xoa nguoi dung khoi he thong, giai phong bo nho va luu xuong file
     bool remove(const string& maND) override;
 
-    // Tra cuu nguoi dung theo maND trong O(1) bang bang bam (tra ve nullptr neu khong ton tai)
+    // Tra cuu O(1) theo maND; tra ve nullptr neu khong ton tai
     NguoiDung* findById(const string& maND) override;
 
-    // Nap toan bo danh sach nguoi dung tu file data/readers.txt dung UserFactory
     void loadFromFile() override;
-
-    // Ghi toan bo danh sach nguoi dung hien co trong RAM xuong file data/readers.txt
     void saveToFile() override;
 
-    // Lay tham chieu hang den danh sach lien ket doi de duyet nguoi dung
     const DoublyLinkedList<NguoiDung*>& getUserList() const;
 
-    // Giai phong toan bo bo nho dong cua cac doi tuong NguoiDung* va lam rong repo
+    // Giai phong bo nho dong cac doi tuong NguoiDung* va lam rong repo
     void clear();
+
+private:
+    DoublyLinkedList<NguoiDung*> userList;
+    HashTable<string, NguoiDung*> userHash;
+    string filePath;
 };
 
 #endif // READER_REPOSITORY_H

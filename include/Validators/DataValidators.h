@@ -22,17 +22,114 @@ inline bool isAsciiPrintableText(const string& str) {
     return true;
 }
 
-// 1. Validator kiem tra tinh hop le cua du lieu Sach
+// Validator kiem tra tinh hop le cua du lieu Sach
 class BookValidator {
+public:
+    static void validate(const Sach& s) {
+        // Ma sach: "BK" + 3 den 5 chu so (tong do dai 5 den 7 ky tu)
+        string ma = s.getMaSach();
+        if (ma.length() < 5 || ma.length() > 7 || ma[0] != 'B' || ma[1] != 'K') {
+            throw ValidationException("Ma sach phai bat dau bang 'BK' theo sau la 3 den 5 chu so (VD: BK001)!", "BookValidator");
+        }
+        for (int i = 2; i < (int)ma.length(); i++) {
+            if (ma[i] < '0' || ma[i] > '9') {
+                throw ValidationException("Ma sach phai bat dau bang 'BK' theo sau la 3 den 5 chu so (VD: BK001)!", "BookValidator");
+            }
+        }
+
+        string ten = s.getTenSach();
+        if (ten.empty()) {
+            throw ValidationException("Ten sach khong duoc de trong!", "BookValidator");
+        }
+        if (ten.find('|') != string::npos) {
+            throw ValidationException("Ten sach khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isAsciiPrintableText(ten)) {
+            throw ValidationException("Ten sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
+        }
+
+        string tg = s.getTacGia();
+        if (tg.empty()) {
+            throw ValidationException("Tac gia khong duoc de trong!", "BookValidator");
+        }
+        if (tg.find('|') != string::npos) {
+            throw ValidationException("Tac gia khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isAsciiPrintableText(tg)) {
+            throw ValidationException("Ten tac gia chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
+        }
+
+        string tl = s.getTheLoai();
+        if (tl.empty()) {
+            throw ValidationException("The loai sach khong duoc de trong!", "BookValidator");
+        }
+        if (tl.find('|') != string::npos) {
+            throw ValidationException("The loai sach khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isAsciiPrintableText(tl)) {
+            throw ValidationException("The loai sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
+        }
+
+        int minYear = ConfigManager::getInstance().getMinYear();
+        int maxYear = ConfigManager::getInstance().getMaxYear();
+        if (s.getNamXB() < minYear || s.getNamXB() > maxYear) {
+            throw ValidationException("Nam xuat ban phai nam trong khoang tu " + to_string(minYear) + " den " + to_string(maxYear) + "!", "BookValidator");
+        }
+
+        if (s.getTongSoLuong() < 1) {
+            throw ValidationException("Tong so luong sach phai lon hon hoac bang 1!", "BookValidator");
+        }
+        if (s.getSoLuongHienCo() < 0 || s.getSoLuongHienCo() > s.getTongSoLuong()) {
+            throw ValidationException("So luong sach hien co phai tu 0 den tong so luong!", "BookValidator");
+        }
+
+        // Vi tri ke sach: dung 5 ky tu theo dinh dang [A-Z][1-9]-T[1-9] (VD: A1-T2)
+        string vt = s.getViTri();
+        if (vt.length() != 5) {
+            throw ValidationException("Vi tri sach phai dung dinh dang A1-T2 (VD: A1-T2, B3-T1)!", "BookValidator");
+        }
+        if (vt[0] < 'A' || vt[0] > 'Z' ||
+            vt[1] < '1' || vt[1] > '9' ||
+            vt[2] != '-' ||
+            vt[3] != 'T' ||
+            vt[4] < '1' || vt[4] > '9') {
+            throw ValidationException("Vi tri sach phai dung dinh dang A1-T2 (VD: A1-T2, B3-T1)!", "BookValidator");
+        }
+
+        string bia = s.getAnhBia();
+        if (bia.empty()) {
+            throw ValidationException("Duong dan anh bia khong duoc de trong!", "BookValidator");
+        }
+        if (bia.find('|') != string::npos) {
+            throw ValidationException("Duong dan anh bia khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isValidImageExtension(bia)) {
+            throw ValidationException("Anh bia phai co duoi anh hop le (.png, .jpg, .jpeg, .bmp, .webp)!", "BookValidator");
+        }
+
+        string gay = s.getAnhGay();
+        if (gay.empty()) {
+            throw ValidationException("Duong dan anh gay khong duoc de trong!", "BookValidator");
+        }
+        if (gay.find('|') != string::npos) {
+            throw ValidationException("Duong dan anh gay khong duoc chua ky tu '|'!", "BookValidator");
+        }
+        if (!isValidImageExtension(gay)) {
+            throw ValidationException("Anh gay phai co duoi anh hop le (.png, .jpg, .jpeg, .bmp, .webp)!", "BookValidator");
+        }
+
+        if (s.getSoLuotMuon() < 0) {
+            throw ValidationException("So luot muon sach khong duoc nho hon 0!", "BookValidator");
+        }
+    }
+
 private:
-    // Ham phu kiem tra duoi file anh co thuoc cac dinh dang pho bien hay khong
     static bool isValidImageExtension(const string& path) {
         size_t dotPos = path.rfind('.');
         if (dotPos == string::npos || dotPos == path.length() - 1) {
             return false;
         }
 
-        // Lay phan mo rong va chuyen sang chu thuong de so sanh
         string ext = "";
         for (size_t i = dotPos; i < path.length(); i++) {
             char c = path[i];
@@ -47,116 +144,9 @@ private:
         }
         return false;
     }
-
-public:
-    static void validate(const Sach& s) {
-        // Kiem tra ma sach: bat dau bang "BK" va theo sau la 3 den 5 chu so (tong do dai 5 den 7 ky tu)
-        string ma = s.getMaSach();
-        if (ma.length() < 5 || ma.length() > 7 || ma[0] != 'B' || ma[1] != 'K') {
-            throw ValidationException("Ma sach phai bat dau bang 'BK' theo sau la 3 den 5 chu so (VD: BK001)!", "BookValidator");
-        }
-        for (int i = 2; i < (int)ma.length(); i++) {
-            if (ma[i] < '0' || ma[i] > '9') {
-                throw ValidationException("Ma sach phai bat dau bang 'BK' theo sau la 3 den 5 chu so (VD: BK001)!", "BookValidator");
-            }
-        }
-
-        // Kiem tra ten sach khong duoc rong, khong chua dau '|' va chi dung ky tu khong dau
-        string ten = s.getTenSach();
-        if (ten.empty()) {
-            throw ValidationException("Ten sach khong duoc de trong!", "BookValidator");
-        }
-        if (ten.find('|') != string::npos) {
-            throw ValidationException("Ten sach khong duoc chua ky tu '|'!", "BookValidator");
-        }
-        if (!isAsciiPrintableText(ten)) {
-            throw ValidationException("Ten sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
-        }
-
-        // Kiem tra tac gia khong duoc rong, khong chua dau '|' va chi dung ky tu khong dau
-        string tg = s.getTacGia();
-        if (tg.empty()) {
-            throw ValidationException("Tac gia khong duoc de trong!", "BookValidator");
-        }
-        if (tg.find('|') != string::npos) {
-            throw ValidationException("Tac gia khong duoc chua ky tu '|'!", "BookValidator");
-        }
-        if (!isAsciiPrintableText(tg)) {
-            throw ValidationException("Ten tac gia chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
-        }
-
-        // Kiem tra the loai khong duoc rong, khong chua dau '|' va chi dung ky tu khong dau
-        string tl = s.getTheLoai();
-        if (tl.empty()) {
-            throw ValidationException("The loai sach khong duoc de trong!", "BookValidator");
-        }
-        if (tl.find('|') != string::npos) {
-            throw ValidationException("The loai sach khong duoc chua ky tu '|'!", "BookValidator");
-        }
-        if (!isAsciiPrintableText(tl)) {
-            throw ValidationException("The loai sach chi duoc su dung tieng Anh hoac tieng Viet khong dau!", "BookValidator");
-        }
-
-        // Kiem tra nam xuat ban nam trong khoang cau hinh [minYear, maxYear]
-        int minYear = ConfigManager::getInstance().getMinYear();
-        int maxYear = ConfigManager::getInstance().getMaxYear();
-        if (s.getNamXB() < minYear || s.getNamXB() > maxYear) {
-            throw ValidationException("Nam xuat ban phai nam trong khoang tu " + to_string(minYear) + " den " + to_string(maxYear) + "!", "BookValidator");
-        }
-
-        // Kiem tra so luong
-        if (s.getTongSoLuong() < 1) {
-            throw ValidationException("Tong so luong sach phai lon hon hoac bang 1!", "BookValidator");
-        }
-        if (s.getSoLuongHienCo() < 0 || s.getSoLuongHienCo() > s.getTongSoLuong()) {
-            throw ValidationException("So luong sach hien co phai tu 0 den tong so luong!", "BookValidator");
-        }
-
-        // Kiem tra vi tri ke sach: dung 5 ky tu theo dinh dang [A-Z][1-9]-T[1-9] (VD: A1-T2)
-        string vt = s.getViTri();
-        if (vt.length() != 5) {
-            throw ValidationException("Vi tri sach phai dung dinh dang A1-T2 (VD: A1-T2, B3-T1)!", "BookValidator");
-        }
-        if (vt[0] < 'A' || vt[0] > 'Z' ||
-            vt[1] < '1' || vt[1] > '9' ||
-            vt[2] != '-' ||
-            vt[3] != 'T' ||
-            vt[4] < '1' || vt[4] > '9') {
-            throw ValidationException("Vi tri sach phai dung dinh dang A1-T2 (VD: A1-T2, B3-T1)!", "BookValidator");
-        }
-
-        // Kiem tra duong dan anh bia
-        string bia = s.getAnhBia();
-        if (bia.empty()) {
-            throw ValidationException("Duong dan anh bia khong duoc de trong!", "BookValidator");
-        }
-        if (bia.find('|') != string::npos) {
-            throw ValidationException("Duong dan anh bia khong duoc chua ky tu '|'!", "BookValidator");
-        }
-        if (!isValidImageExtension(bia)) {
-            throw ValidationException("Anh bia phai co duoi anh hop le (.png, .jpg, .jpeg, .bmp, .webp)!", "BookValidator");
-        }
-
-        // Kiem tra duong dan anh gay
-        string gay = s.getAnhGay();
-        if (gay.empty()) {
-            throw ValidationException("Duong dan anh gay khong duoc de trong!", "BookValidator");
-        }
-        if (gay.find('|') != string::npos) {
-            throw ValidationException("Duong dan anh gay khong duoc chua ky tu '|'!", "BookValidator");
-        }
-        if (!isValidImageExtension(gay)) {
-            throw ValidationException("Anh gay phai co duoi anh hop le (.png, .jpg, .jpeg, .bmp, .webp)!", "BookValidator");
-        }
-
-        // Kiem tra so luot muon khong duoc am
-        if (s.getSoLuotMuon() < 0) {
-            throw ValidationException("So luot muon sach khong duoc nho hon 0!", "BookValidator");
-        }
-    }
 };
 
-// 2. Validator kiem tra tinh hop le cua du lieu NguoiDung (ThuThu va DocGia)
+// Validator kiem tra tinh hop le cua du lieu NguoiDung (ThuThu va DocGia)
 class ReaderValidator {
 public:
     static void validate(const NguoiDung& u) {
@@ -229,7 +219,7 @@ public:
     }
 };
 
-// 3. Validator kiem tra tinh hop le cua thoi gian trong giao dich
+// Validator kiem tra tinh hop le cua thoi gian trong giao dich
 class TransactionValidator {
 public:
     static void validateDate(const string& dateStr) {

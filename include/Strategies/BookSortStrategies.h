@@ -21,7 +21,7 @@ inline string toLowerAsciiForSort(const string& str) {
     return ketQua;
 }
 
-// 1. Chien luoc sap xep sach theo Tua de (A-Z tang dan, khong phan biet hoa thuong)
+// Chien luoc sap xep sach theo Tua de (A-Z tang dan, khong phan biet hoa thuong)
 class SortByTitleStrategy : public ISortStrategy<Sach> {
 public:
     bool shouldComeBefore(const Sach& a, const Sach& b) const override {
@@ -34,7 +34,7 @@ public:
     }
 };
 
-// 2. Chien luoc sap xep sach theo Tac gia (A-Z tang dan, khong phan biet hoa thuong)
+// Chien luoc sap xep sach theo Tac gia (A-Z tang dan, khong phan biet hoa thuong)
 class SortByAuthorStrategy : public ISortStrategy<Sach> {
 public:
     bool shouldComeBefore(const Sach& a, const Sach& b) const override {
@@ -47,11 +47,8 @@ public:
     }
 };
 
-// 3. Chien luoc sap xep sach theo Nam xuat ban (mac dinh giam dan - sach moi nhat len dau)
+// Chien luoc sap xep sach theo Nam xuat ban (mac dinh giam dan - sach moi nhat len dau)
 class SortByYearStrategy : public ISortStrategy<Sach> {
-private:
-    bool ascending; // true neu muon xep tang dan, false neu giam dan
-
 public:
     SortByYearStrategy(bool asc = false) : ascending(asc) {}
 
@@ -62,9 +59,12 @@ public:
             return a.getNamXB() > b.getNamXB();
         }
     }
+
+private:
+    bool ascending;
 };
 
-// 4. Chien luoc sap xep sach theo So luong hien co (giam dan - uu tien sach con nhieu tren gia)
+// Chien luoc sap xep sach theo So luong hien co (giam dan - uu tien sach con nhieu tren gia)
 class SortByQuantityStrategy : public ISortStrategy<Sach> {
 public:
     bool shouldComeBefore(const Sach& a, const Sach& b) const override {
@@ -72,8 +72,7 @@ public:
     }
 };
 
-// 5. Chien luoc sap xep sach theo So luot muon (giam dan - sach muon nhieu nhat dung truoc)
-// Neu 2 cuon sach co cung so luot muon thi sap xep phu theo ten sach A-Z de thu tu on dinh
+// Chien luoc sap xep sach theo So luot muon (giam dan; bang nhau thi xep phu theo ten sach A-Z)
 class SortByBorrowCountStrategy : public ISortStrategy<Sach> {
 public:
     bool shouldComeBefore(const Sach& a, const Sach& b) const override {
@@ -84,7 +83,7 @@ public:
     }
 };
 
-// Factory Method de khoi tao con tro chien luoc sap xep dua theo lua chon menu
+// Factory Method khoi tao chien luoc sap xep theo lua chon menu
 class SortStrategyFactory {
 public:
     static ISortStrategy<Sach>* createStrategy(int choice) {
@@ -94,11 +93,11 @@ public:
             case 2:
                 return new SortByAuthorStrategy();
             case 3:
-                return new SortByYearStrategy(false); // Giam dan theo nam
+                return new SortByYearStrategy(false);
             case 4:
                 return new SortByQuantityStrategy();
             case 5:
-                return new SortByBorrowCountStrategy(); // Giam dan theo so luot muon
+                return new SortByBorrowCountStrategy();
             default:
                 return new SortByTitleStrategy();
         }

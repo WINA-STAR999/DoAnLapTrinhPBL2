@@ -20,7 +20,6 @@
 
 using namespace std;
 
-// Chuyen chuoi ve chu in hoa de ho tro tra cuu ma sach O(1) trong bang bam
 static string toUpperAscii(const string& s) {
     string kq = "";
     for (int i = 0; i < (int)s.length(); i++) {
@@ -32,6 +31,41 @@ static string toUpperAscii(const string& s) {
         }
     }
     return kq;
+}
+
+static void printBookList(const DoublyLinkedList<Sach>& list) {
+    Node<Sach>* bNode = list.getHead();
+    while (bNode != nullptr) {
+        cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
+        bNode = bNode->next;
+    }
+}
+
+static void printUserList(const DoublyLinkedList<NguoiDung*>& list) {
+    Node<NguoiDung*>* uNode = list.getHead();
+    while (uNode != nullptr) {
+        if (uNode->data != nullptr) {
+            cout << "USER|" << uNode->data->serializeToFile() << "\n";
+        }
+        uNode = uNode->next;
+    }
+}
+
+static void printTransactionList(const DoublyLinkedList<GiaoDich>& list) {
+    string todayStr = DateUtils::getCurrentDate();
+    Node<GiaoDich>* tNode = list.getHead();
+    while (tNode != nullptr) {
+        int soNgayTre = 0;
+        if (tNode->data.getTrangThai() == "DANG_MUON") {
+            try {
+                soNgayTre = DateUtils::diffDays(tNode->data.getHanTra(), todayStr);
+            } catch (...) {
+                soNgayTre = 0;
+            }
+        }
+        cout << "TRANS|" << tNode->data.serializeToFile() << "|" << soNgayTre << "\n";
+        tNode = tNode->next;
+    }
 }
 
 // Ham xu ly cac lenh goi tu Web Bridge (--api) THONG QUA TANG NGHIEP VU BLL
@@ -80,7 +114,7 @@ int handleApiCommand(int argc, char* argv[],
 
             if (keyword != "") {
                 if (scope == "id") {
-                    // Tim kiem theo Ma sach: uu tien tra cuu chinh xac O(1) qua HashTable, neu go mot phan ma thi tim chuoi con
+                    // Uu tien tra cuu chinh xac O(1) qua HashTable; neu go mot phan ma thi tim chuoi con
                     Sach* exactBook = bookService.searchById(toUpperAscii(keyword));
                     if (exactBook != nullptr) {
                         cout << "SEARCH_MODE|HASH_O1\n";
@@ -89,65 +123,26 @@ int handleApiCommand(int argc, char* argv[],
                         cout << "SEARCH_MODE|LINEAR_ON\n";
                         DoublyLinkedList<Sach> foundList;
                         bookService.searchByIdContains(keyword, foundList);
-                        Node<Sach>* bNode = foundList.getHead();
-                        while (bNode != nullptr) {
-                            cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                            bNode = bNode->next;
-                        }
+                        printBookList(foundList);
                     }
                 } else if (scope == "author") {
-                    // Tim kiem rieng theo Tac gia qua BookService::searchByAuthor
                     cout << "SEARCH_MODE|LINEAR_ON\n";
                     DoublyLinkedList<Sach> foundList;
                     bookService.searchByAuthor(keyword, foundList);
-                    Node<Sach>* bNode = foundList.getHead();
-                    while (bNode != nullptr) {
-                        cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                        bNode = bNode->next;
-                    }
+                    printBookList(foundList);
                 } else {
-                    // Mac dinh tim kiem theo Ten sach qua BookService::searchByTitle
                     cout << "SEARCH_MODE|LINEAR_ON\n";
                     DoublyLinkedList<Sach> foundList;
                     bookService.searchByTitle(keyword, foundList);
-                    Node<Sach>* bNode = foundList.getHead();
-                    while (bNode != nullptr) {
-                        cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                        bNode = bNode->next;
-                    }
+                    printBookList(foundList);
                 }
             } else {
                 cout << "SEARCH_MODE|ALL\n";
-                const DoublyLinkedList<Sach>& allBooks = bookService.getAllBooks();
-                Node<Sach>* bNode = allBooks.getHead();
-                while (bNode != nullptr) {
-                    cout << "BOOK|" << bNode->data.serializeToFile() << "\n";
-                    bNode = bNode->next;
-                }
+                printBookList(bookService.getAllBooks());
             }
 
-            Node<NguoiDung*>* uNode = readerService.getAllUsers().getHead();
-            while (uNode != nullptr) {
-                if (uNode->data != nullptr) {
-                    cout << "USER|" << uNode->data->serializeToFile() << "\n";
-                }
-                uNode = uNode->next;
-            }
-
-            string todayStr = DateUtils::getCurrentDate();
-            Node<GiaoDich>* tNode = borrowService.getAllTransactions().getHead();
-            while (tNode != nullptr) {
-                int soNgayTre = 0;
-                if (tNode->data.getTrangThai() == "DANG_MUON") {
-                    try {
-                        soNgayTre = DateUtils::diffDays(tNode->data.getHanTra(), todayStr);
-                    } catch (...) {
-                        soNgayTre = 0;
-                    }
-                }
-                cout << "TRANS|" << tNode->data.serializeToFile() << "|" << soNgayTre << "\n";
-                tNode = tNode->next;
-            }
+            printUserList(readerService.getAllUsers());
+            printTransactionList(borrowService.getAllTransactions());
 
             queue<YeuCauMuon> qCopy = borrowService.getWaitQueue();
             while (!qCopy.empty()) {
@@ -301,8 +296,12 @@ int handleApiCommand(int argc, char* argv[],
             string bia = (existing != nullptr) ? existing->getAnhBia() : "";
             string gay = (existing != nullptr) ? existing->getAnhGay() : "";
             int luotMuon = (existing != nullptr) ? existing->getSoLuotMuon() : 0;
-            if (argc >= 12 && string(argv[11]) != "") bia = argv[11];
-            if (argc >= 13 && string(argv[12]) != "") gay = argv[12];
+            if (argc >= 12 && string(argv[11]) != "") {
+                bia = argv[11];
+            }
+            if (argc >= 13 && string(argv[12]) != "") {
+                gay = argv[12];
+            }
 
             Sach s(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
             bookService.updateBook(s);
@@ -500,14 +499,7 @@ int handleApiCommand(int argc, char* argv[],
 
             if (keyword == "") {
                 cout << "SEARCH_MODE|ALL\n";
-                const DoublyLinkedList<NguoiDung*>& allUsers = readerService.getAllUsers();
-                Node<NguoiDung*>* uNode = allUsers.getHead();
-                while (uNode != nullptr) {
-                    if (uNode->data != nullptr) {
-                        cout << "USER|" << uNode->data->serializeToFile() << "\n";
-                    }
-                    uNode = uNode->next;
-                }
+                printUserList(readerService.getAllUsers());
                 return 0;
             }
 
@@ -521,13 +513,7 @@ int handleApiCommand(int argc, char* argv[],
                     cout << "SEARCH_MODE|LINEAR_ON\n";
                     DoublyLinkedList<NguoiDung*> foundList;
                     readerService.searchByIdContains(keyword, foundList);
-                    Node<NguoiDung*>* uNode = foundList.getHead();
-                    while (uNode != nullptr) {
-                        if (uNode->data != nullptr) {
-                            cout << "USER|" << uNode->data->serializeToFile() << "\n";
-                        }
-                        uNode = uNode->next;
-                    }
+                    printUserList(foundList);
                 }
                 return 0;
             }
@@ -536,13 +522,7 @@ int handleApiCommand(int argc, char* argv[],
                 cout << "SEARCH_MODE|LINEAR_ON\n";
                 DoublyLinkedList<NguoiDung*> foundList;
                 readerService.searchByName(keyword, foundList);
-                Node<NguoiDung*>* uNode = foundList.getHead();
-                while (uNode != nullptr) {
-                    if (uNode->data != nullptr) {
-                        cout << "USER|" << uNode->data->serializeToFile() << "\n";
-                    }
-                    uNode = uNode->next;
-                }
+                printUserList(foundList);
                 return 0;
             }
 
@@ -550,13 +530,7 @@ int handleApiCommand(int argc, char* argv[],
                 cout << "SEARCH_MODE|LINEAR_ON\n";
                 DoublyLinkedList<NguoiDung*> foundList;
                 readerService.searchByPhone(keyword, foundList);
-                Node<NguoiDung*>* uNode = foundList.getHead();
-                while (uNode != nullptr) {
-                    if (uNode->data != nullptr) {
-                        cout << "USER|" << uNode->data->serializeToFile() << "\n";
-                    }
-                    uNode = uNode->next;
-                }
+                printUserList(foundList);
                 return 0;
             }
 
@@ -598,20 +572,7 @@ int handleApiCommand(int argc, char* argv[],
             }
 
             cout << "SEARCH_MODE|" << searchMode << "\n";
-            string todayStr = DateUtils::getCurrentDate();
-            Node<GiaoDich>* tNode = foundList.getHead();
-            while (tNode != nullptr) {
-                int soNgayTre = 0;
-                if (tNode->data.getTrangThai() == "DANG_MUON") {
-                    try {
-                        soNgayTre = DateUtils::diffDays(tNode->data.getHanTra(), todayStr);
-                    } catch (...) {
-                        soNgayTre = 0;
-                    }
-                }
-                cout << "TRANS|" << tNode->data.serializeToFile() << "|" << soNgayTre << "\n";
-                tNode = tNode->next;
-            }
+            printTransactionList(foundList);
             return 0;
         }
 
@@ -671,8 +632,8 @@ int main(int argc, char* argv[]) {
     try {
         BookRepository bookRepo(config.getBooksPath());
         ReaderRepository readerRepo(config.getReadersPath());
-        TransactionRepository transRepo(config.getTransactionsPath(), 
-                                        config.getWaitlistQueuePath(), 
+        TransactionRepository transRepo(config.getTransactionsPath(),
+                                        config.getWaitlistQueuePath(),
                                         config.getHistoryStackPath());
 
         BookService bookService(&bookRepo, &logger, &transRepo);

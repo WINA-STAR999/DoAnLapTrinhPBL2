@@ -9,60 +9,53 @@ using namespace std;
 
 // Lop cha LibraryException quan ly cac loi trong he thong thu vien
 class LibraryException : public exception {
-protected:
-    int errorCode;              // Ma loi (vi du: 100, 200, 300, 400)
-    string errorMessage;        // Noi dung chi tiet cua thong bao loi
-    string moduleName;          // Ten module phat sinh loi (BLL, Repository, Validator...)
-    string timestamp;           // Thoi diem xay ra loi (dinh dang YYYY-MM-DD HH:MM:SS)
-    string formattedMessage;    // Chuoi thong bao day du de tra ve trong ham what()
-
 public:
-    // Ham khoi tao nhan ma loi, thong bao loi va ten module
     LibraryException(int code, const string& message, const string& module = "General")
         : errorCode(code), errorMessage(message), moduleName(module) {
-        
-        // Lay thoi gian he thong hien tai tu lop tien ich DateUtils
         timestamp = DateUtils::getCurrentTimestamp();
-
-        // Dinh dang chuoi thong bao loi theo chuan he thong
         formattedMessage = "[" + timestamp + "] [ERROR " + to_string(errorCode) + "] [" + moduleName + "] " + errorMessage;
     }
 
     virtual ~LibraryException() noexcept override = default;
 
-    // Ghi de phuong thuc what() cua std::exception de in thong bao loi
     const char* what() const noexcept override {
         return formattedMessage.c_str();
     }
 
-    // Ham getter lay thong tin chi tiet ve loi
     const string& getErrorMessage() const noexcept {
         return errorMessage;
     }
+
+protected:
+    int errorCode;              // Ma loi (100, 200, 300, 400)
+    string errorMessage;
+    string moduleName;          // Module phat sinh loi (BLL, Repository, Validator...)
+    string timestamp;           // Dinh dang YYYY-MM-DD HH:MM:SS
+    string formattedMessage;    // Chuoi day du tra ve trong what()
 };
 
-// 1. ValidationException (Ma 100): Bat loi khi du lieu dau vao sai dinh dang (ma sach, so dien thoai, nam xuat ban...)
+// ValidationException (Ma 100): Du lieu dau vao sai dinh dang
 class ValidationException : public LibraryException {
 public:
     explicit ValidationException(const string& message, const string& module = "Validator")
         : LibraryException(100, message, module) {}
 };
 
-// 2. EntityNotFoundException (Ma 200): Bat loi khi tim kiem trong bang bam hoac giao dich tra ve nullptr
+// EntityNotFoundException (Ma 200): Khong tim thay ban ghi trong bang bam hoac danh sach
 class EntityNotFoundException : public LibraryException {
 public:
     explicit EntityNotFoundException(const string& message, const string& module = "Repository")
         : LibraryException(200, message, module) {}
 };
 
-// 3. BusinessRuleException (Ma 300): Bat loi vi pham quy tac nghiep vu (trung khoa, xoa sach dang co nguoi muon...)
+// BusinessRuleException (Ma 300): Vi pham quy tac nghiep vu (trung khoa, xoa sach dang muon...)
 class BusinessRuleException : public LibraryException {
 public:
     explicit BusinessRuleException(const string& message, const string& module = "BLL")
         : LibraryException(300, message, module) {}
 };
 
-// 4. FileIOException (Ma 400): Bat loi khi khong the doc hoac ghi file (.txt, .ini, .log)
+// FileIOException (Ma 400): Loi doc hoac ghi file (.txt, .ini, .log, anh)
 class FileIOException : public LibraryException {
 public:
     explicit FileIOException(const string& message, const string& module = "FileIO")

@@ -8,30 +8,24 @@ using namespace std;
 
 // Lop FileLogger ghi nhat ky he thong ra file system.log (Meyers' Singleton)
 class FileLogger : public ILogger {
-private:
-    string logFilePath; // Duong dan den file log (mac dinh data/system.log)
-
-    // Ham tao private de tranh tao doi tuong tuy tien ben ngoai
-    FileLogger();
-
-    // Ham phu tro ghi dong log theo dung dinh dang vao file
-    void writeLog(const string& level, const string& module, const string& message);
-
 public:
-    // Phuong thuc tinh tra ve the hien duy nhat
     static FileLogger& getInstance();
 
-    // Xoa ham tao sao chep va phep gan
     FileLogger(const FileLogger&) = delete;
     FileLogger& operator=(const FileLogger&) = delete;
 
-    // Ghi de cac phuong thuc trong interface ILogger
     void logInfo(const string& module, const string& message) override;
     void logError(const string& module, const string& message) override;
 
-    // Getter va Setter cho duong dan file log
     const string& getLogFilePath() const;
     void setLogFilePath(const string& path);
+
+private:
+    FileLogger();
+
+    void writeLog(const string& level, const string& module, const string& message);
+
+    string logFilePath; // Mac dinh data/system.log
 };
 
 #endif // FILE_LOGGER_H

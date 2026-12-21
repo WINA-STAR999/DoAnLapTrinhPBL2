@@ -21,7 +21,7 @@ static Sach parseSachFields(string truong[], int batDau) {
     return Sach(ma, ten, tg, tl, nam, tongSL, slHienCo, vt, bia, gay, luotMuon);
 }
 
-// Luu trang thai Undo Stack xuong file data/undo_stack.txt de duy tri giua cac lenh goi BLL
+// Luu trang thai Undo Stack xuong data/undo_stack.txt de duy tri giua cac lenh goi BLL
 static void saveUndoStackFile(const stack<ActionLog>& st) {
     stack<ActionLog> temp = st;
     stack<ActionLog> reversed;
@@ -30,7 +30,9 @@ static void saveUndoStackFile(const stack<ActionLog>& st) {
         temp.pop();
     }
     ofstream out("data/undo_stack.txt");
-    if (!out.is_open()) return;
+    if (!out.is_open()) {
+        return;
+    }
     while (!reversed.empty()) {
         ActionLog log = reversed.top();
         reversed.pop();
@@ -40,16 +42,26 @@ static void saveUndoStackFile(const stack<ActionLog>& st) {
     out.close();
 }
 
-// Nap trang thai Undo Stack tu file data/undo_stack.txt khi khoi tao BookService
+// Nap trang thai Undo Stack tu data/undo_stack.txt khi khoi tao BookService
 static void loadUndoStackFile(stack<ActionLog>& st) {
-    while (!st.empty()) st.pop();
+    while (!st.empty()) {
+        st.pop();
+    }
     ifstream in("data/undo_stack.txt");
-    if (!in.is_open()) return;
+    if (!in.is_open()) {
+        return;
+    }
     string line;
     while (getline(in, line)) {
-        if (line.empty()) continue;
-        if (line.back() == '\r') line.pop_back();
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
+        if (line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line.empty()) {
+            continue;
+        }
 
         string truong[23];
         int soTruong = 0;
@@ -78,7 +90,6 @@ static void loadUndoStackFile(stack<ActionLog>& st) {
     in.close();
 }
 
-// Ham chuyen chuoi ky tu ve chu thuong de tim kiem khong phan biet hoa thuong
 static string toLowerString(const string& str) {
     string ketQua = "";
     for (int i = 0; i < (int)str.length(); i++) {
@@ -92,13 +103,66 @@ static string toLowerString(const string& str) {
     return ketQua;
 }
 
-// Ham khoi tao nhan cac phu thuoc qua Dependency Injection
+// Bang anh xa ky tu Base64 sang gia tri 6-bit (tra ve -1 neu khong phai ky tu Base64)
+static int layGiaTriBase64(char c) {
+    if (c >= 'A' && c <= 'Z') {
+        return c - 'A';
+    }
+    if (c >= 'a' && c <= 'z') {
+        return c - 'a' + 26;
+    }
+    if (c >= '0' && c <= '9') {
+        return c - '0' + 52;
+    }
+    if (c == '+') {
+        return 62;
+    }
+    if (c == '/') {
+        return 63;
+    }
+    return -1;
+}
+
+// Lam sach ten file anh: chi giu ky tu an toan (chu, so, '_', '-', '.')
+static string lamSachTenFileAnh(const string& tenFileGoc) {
+    string ten = tenFileGoc;
+    for (int i = (int)tenFileGoc.length() - 1; i >= 0; i--) {
+        if (tenFileGoc[i] == '/' || tenFileGoc[i] == '\\') {
+            ten = tenFileGoc.substr(i + 1);
+            break;
+        }
+    }
+
+    string ketQua = "";
+    for (int i = 0; i < (int)ten.length(); i++) {
+        char c = ten[i];
+        if ((c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z') ||
+            (c >= '0' && c <= '9') ||
+            c == '_' || c == '-' || c == '.') {
+            ketQua += c;
+        } else if (c == ' ') {
+            ketQua += '_';
+        }
+    }
+
+    // Khong cho phep chuoi ".." hoac ten bat dau bang dau cham
+    while (ketQua.find("..") != string::npos) {
+        int viTri = (int)ketQua.find("..");
+        ketQua.replace(viTri, 2, "_");
+    }
+    while (!ketQua.empty() && ketQua[0] == '.') {
+        ketQua.erase(0, 1);
+    }
+
+    return ketQua;
+}
+
 BookService::BookService(BookRepository* bRepo, ILogger* log, TransactionRepository* tRepo)
     : bookRepo(bRepo), logger(log), transRepo(tRepo) {
     loadUndoStackFile(undoStack);
 }
 
-// Ham sinh ma nhat ky tiep theo (vi du: LG104)
 string BookService::generateHistoryId() const {
     int maxId = 100;
     if (transRepo != nullptr) {
@@ -122,7 +186,7 @@ string BookService::generateHistoryId() const {
     return string(buffer);
 }
 
-// 1. Them sach moi vao kho
+// Them sach moi vao kho
 void BookService::addBook(const Sach& s) {
     // Kiem tra hop le du lieu bang BookValidator
     BookValidator::validate(s);
@@ -150,7 +214,7 @@ void BookService::addBook(const Sach& s) {
     }
 }
 
-// 2. Cap nhat thong tin sach
+// Cap nhat thong tin sach
 void BookService::updateBook(const Sach& s) {
     // Kiem tra hop le du lieu sach
     BookValidator::validate(s);
@@ -182,7 +246,7 @@ void BookService::updateBook(const Sach& s) {
     }
 }
 
-// 3. Xoa sach khoi kho
+// Xoa sach khoi kho
 void BookService::deleteBook(const string& maSach) {
     // Kiem tra ton tai
     Sach* book = bookRepo->findById(maSach);
@@ -221,7 +285,7 @@ void BookService::deleteBook(const string& maSach) {
     }
 }
 
-// 4. Hoan tac thao tac vua thuc hien gan nhat tren kho sach
+// Hoan tac thao tac vua thuc hien gan nhat tren kho sach
 void BookService::undoLastAction() {
     if (undoStack.empty()) {
         throw BusinessRuleException("Khong co thao tac nao de Undo!", "BookService");
@@ -262,12 +326,12 @@ void BookService::undoLastAction() {
     }
 }
 
-// 5. Tim kiem sach theo ma trong O(1)
+// Tim kiem sach theo ma trong O(1)
 Sach* BookService::searchById(const string& maSach) const {
     return bookRepo->findById(maSach);
 }
 
-// 6a. Tim kiem sach rieng theo truong Ten sach (dung string::find tim chuoi con trong chuoi me)
+// Tim kiem sach theo Ten sach (chuoi con khong phan biet hoa thuong)
 void BookService::searchByTitle(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
     resultList.clear();
     string kwLower = toLowerString(keyword);
@@ -282,7 +346,7 @@ void BookService::searchByTitle(const string& keyword, DoublyLinkedList<Sach>& r
     }
 }
 
-// 6b. Tim kiem sach rieng theo truong Tac gia (dung string::find tim chuoi con trong chuoi me)
+// Tim kiem sach theo Tac gia (chuoi con khong phan biet hoa thuong)
 void BookService::searchByAuthor(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
     resultList.clear();
     string kwLower = toLowerString(keyword);
@@ -297,7 +361,7 @@ void BookService::searchByAuthor(const string& keyword, DoublyLinkedList<Sach>& 
     }
 }
 
-// 6c. Tim kiem sach theo chuoi con Ma sach (ho tro khi nguoi dung go mot phan ma nhu "001" hoac "BK0")
+// Tim kiem sach theo chuoi con Ma sach (ho tro nhap mot phan ma nhu "001" hoac "BK0")
 void BookService::searchByIdContains(const string& keyword, DoublyLinkedList<Sach>& resultList) const {
     resultList.clear();
     string kwLower = toLowerString(keyword);
@@ -312,14 +376,13 @@ void BookService::searchByIdContains(const string& keyword, DoublyLinkedList<Sac
     }
 }
 
-// 7. Sap xep danh sach sach theo chien luoc ISortStrategy (Merge Sort)
+// Sap xep danh sach sach theo chien luoc ISortStrategy (Merge Sort)
 void BookService::sortBooks(int strategyChoice) {
-    // Su dung Factory Method de tao chien luoc sap xep phu hop
     ISortStrategy<Sach>* strategy = SortStrategyFactory::createStrategy(strategyChoice);
     if (strategy != nullptr) {
-        // Merge Sort thuc hien noi lai con tro tai cho nen khong pha vo anh xa trong HashTable
+        // Merge Sort noi lai con tro tai cho nen khong pha vo anh xa trong HashTable
         bookRepo->sort(*strategy);
-        delete strategy; // Giai phong con tro tho chien luoc sau khi sap xep xong
+        delete strategy;
 
         if (logger != nullptr) {
             logger->logInfo("BookService", "Sap xep sach thanh cong theo tieu chi: " + to_string(strategyChoice));
@@ -327,26 +390,22 @@ void BookService::sortBooks(int strategyChoice) {
     }
 }
 
-// 8. Lay toan bo danh sach sach de hien thi
 const DoublyLinkedList<Sach>& BookService::getAllBooks() const {
     return bookRepo->getBookList();
 }
 
-// 9. Lay so luong hanh dong trong Undo Stack
 int BookService::getUndoCount() const {
     return (int)undoStack.size();
 }
 
-// 11. Lay danh sach Top N cuon sach duoc muon nhieu nhat (mac dinh limit = 10)
+// Lay danh sach Top N cuon sach duoc muon nhieu nhat (mac dinh limit = 10)
 void BookService::getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int limit) const {
-    // Xoa du lieu cu trong danh sach ket qua truoc khi loc
     resultList.clear();
     if (limit <= 0) {
         return;
     }
 
-    // Buoc 1: Sao chep toan bo sach sang mot danh sach lien ket doi tam
-    // Lam nhu vay de khi sap xep khong lam xao tron thu tu danh sach goc trong kho
+    // Sao chep sang danh sach tam de khong lam xao tron thu tu danh sach goc
     DoublyLinkedList<Sach> tempList;
     Node<Sach>* curr = bookRepo->getBookList().getHead();
     while (curr != nullptr) {
@@ -354,11 +413,9 @@ void BookService::getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int li
         curr = curr->next;
     }
 
-    // Buoc 2: Sap xep danh sach tam giam dan theo so luot muon bang Merge Sort O(n log n)
     SortByBorrowCountStrategy borrowSortStrategy;
     tempList.mergeSort(borrowSortStrategy);
 
-    // Buoc 3: Duyet tu dau danh sach da sap xep va lay toi da 'limit' cuon sach dau tien
     Node<Sach>* topNode = tempList.getHead();
     int daLay = 0;
     while (topNode != nullptr && daLay < limit) {
@@ -368,53 +425,7 @@ void BookService::getTopBorrowedBooks(DoublyLinkedList<Sach>& resultList, int li
     }
 }
 
-// Bang anh xa ky tu Base64 sang gia tri 6-bit (tra ve -1 neu khong phai ky tu Base64)
-static int layGiaTriBase64(char c) {
-    if (c >= 'A' && c <= 'Z') return c - 'A';
-    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
-    if (c >= '0' && c <= '9') return c - '0' + 52;
-    if (c == '+') return 62;
-    if (c == '/') return 63;
-    return -1;
-}
-
-// Lam sach ten file anh: giu nguyen ten file goc nhung chi lay ky tu an toan (chu, so, '_', '-', '.')
-static string lamSachTenFileAnh(const string& tenFileGoc) {
-    // Neu duong dan co chua '/' hoac '\' thi chi cat lay phan ten file o cuoi
-    string ten = tenFileGoc;
-    for (int i = (int)tenFileGoc.length() - 1; i >= 0; i--) {
-        if (tenFileGoc[i] == '/' || tenFileGoc[i] == '\\') {
-            ten = tenFileGoc.substr(i + 1);
-            break;
-        }
-    }
-
-    string ketQua = "";
-    for (int i = 0; i < (int)ten.length(); i++) {
-        char c = ten[i];
-        if ((c >= 'a' && c <= 'z') ||
-            (c >= 'A' && c <= 'Z') ||
-            (c >= '0' && c <= '9') ||
-            c == '_' || c == '-' || c == '.') {
-            ketQua += c;
-        } else if (c == ' ') {
-            ketQua += '_';
-        }
-    }
-
-    // Khong cho phep chuoi ".." hoac ten bat dau bang dau cham
-    while (ketQua.find("..") != string::npos) {
-        int viTri = (int)ketQua.find("..");
-        ketQua.replace(viTri, 2, "_");
-    }
-    while (!ketQua.empty() && ketQua[0] == '.') {
-        ketQua.erase(0, 1);
-    }
-
-    return ketQua;
-}
-
-// 12. Giai ma Base64 va luu anh bia / anh gay xuong data/images/ thong qua BookRepository
+// Giai ma Base64 va luu anh bia / anh gay xuong data/images/ thong qua BookRepository
 string BookService::saveBookImage(const string& loaiAnh, const string& tenFileGoc, const string& duLieuBase64) {
     if (loaiAnh != "covers" && loaiAnh != "spines") {
         throw ValidationException("Loai anh khong hop le (chi chap nhan covers hoac spines)!", "BookService");
@@ -530,7 +541,7 @@ string BookService::saveBookImage(const string& loaiAnh, const string& tenFileGo
     return duongDanLuu;
 }
 
-// 13. Doc file anh bia / anh gay tu BookRepository va ma hoa sang Base64
+// Doc file anh bia / anh gay tu BookRepository va ma hoa sang Base64
 bool BookService::readBookImageBase64(const string& duongDanFile, string& outBase64) const {
     outBase64 = "";
     if (duongDanFile.find("data/images/") != 0 || duongDanFile.find("..") != string::npos) {
