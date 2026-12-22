@@ -1,29 +1,8 @@
 import React, { useState } from 'react';
 
-const QUICK_ACCOUNTS = [
-  {
-    maND: 'RD001',
-    matKhau: 'pass123',
-    label: 'RD001 · Tran Ngoc Hieu',
-    role: 'Độc giả',
-  },
-  {
-    maND: 'RD002',
-    matKhau: 'pass123',
-    label: 'RD002 · Le Thi Mai',
-    role: 'Độc giả',
-  },
-  {
-    maND: 'AD001',
-    matKhau: 'admin123',
-    label: 'AD001 · Nguyen Thanh Hung',
-    role: 'Thủ thư (Ca Sang)',
-  },
-];
-
 export default function LoginModal({ isOpen, onClose, onLogin }) {
-  const [maND, setMaND] = useState('RD001');
-  const [matKhau, setMatKhau] = useState('pass123');
+  const [maND, setMaND] = useState('');
+  const [matKhau, setMatKhau] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -64,28 +43,6 @@ export default function LoginModal({ isOpen, onClose, onLogin }) {
           <span className="login-eyebrow">AURELIA LIBRARY</span>
           <h2>Đăng Nhập Tài Khoản</h2>
           <p>Dành cho Độc giả và Thủ thư thư viện</p>
-        </div>
-
-        {/* Chon nhanh tai khoan mau */}
-        <div className="quick-accounts">
-          <span className="quick-label">Chọn nhanh tài khoản dùng thử:</span>
-          <div className="quick-pills">
-            {QUICK_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.maND}
-                type="button"
-                className={`quick-acc-pill ${maND === acc.maND ? 'active' : ''}`}
-                onClick={() => {
-                  setMaND(acc.maND);
-                  setMatKhau(acc.matKhau);
-                  setError('');
-                }}
-              >
-                <strong>{acc.label}</strong>
-                <small>{acc.role}</small>
-              </button>
-            ))}
-          </div>
         </div>
 
         <form className="login-form" onSubmit={handleSubmit}>

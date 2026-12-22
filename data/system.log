@@ -99,3 +99,45 @@
 [2026-11-30 03:03:23] [INFO] [BookService] Cap nhat sach thanh cong: BK010
 [2026-11-30 03:04:21] [INFO] [BookService] Cap nhat sach thanh cong: BK010
 [2026-11-30 03:41:39] [INFO] [BookService] Sap xep sach thanh cong theo tieu chi: 1
+[2026-12-21 13:05:04] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-12-21 13:05:43] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK001.png
+[2026-12-21 13:05:43] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK001.png
+[2026-12-21 13:05:43] [INFO] [BookService] Cap nhat sach thanh cong: BK001
+[2026-12-21 13:06:12] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK002.png
+[2026-12-21 13:06:13] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK002.png
+[2026-12-21 13:06:13] [INFO] [BookService] Cap nhat sach thanh cong: BK002
+[2026-12-21 13:06:39] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK003.png
+[2026-12-21 13:06:40] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK003.png
+[2026-12-21 13:06:40] [INFO] [BookService] Cap nhat sach thanh cong: BK003
+[2026-12-21 13:07:02] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK004.png
+[2026-12-21 13:07:02] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK004.png
+[2026-12-21 13:07:02] [INFO] [BookService] Cap nhat sach thanh cong: BK004
+[2026-12-21 13:07:24] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK005.png
+[2026-12-21 13:07:24] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK005.png
+[2026-12-21 13:07:24] [INFO] [BookService] Cap nhat sach thanh cong: BK005
+[2026-12-21 13:07:41] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK006.png
+[2026-12-21 13:07:41] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK006.png
+[2026-12-21 13:07:41] [INFO] [BookService] Cap nhat sach thanh cong: BK006
+[2026-12-21 13:08:12] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK007.png
+[2026-12-21 13:08:13] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK007.png
+[2026-12-21 13:08:13] [INFO] [BookService] Cap nhat sach thanh cong: BK007
+[2026-12-21 13:08:25] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK008.png
+[2026-12-21 13:08:26] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK008.png
+[2026-12-21 13:08:26] [INFO] [BookService] Cap nhat sach thanh cong: BK008
+[2026-12-21 13:08:46] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK009.png
+[2026-12-21 13:08:46] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK009.png
+[2026-12-21 13:08:46] [INFO] [BookService] Cap nhat sach thanh cong: BK009
+[2026-12-21 13:09:05] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK010.png
+[2026-12-21 13:09:05] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK010.png
+[2026-12-21 13:09:06] [INFO] [BookService] Cap nhat sach thanh cong: BK010
+[2026-12-21 13:09:32] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK011.png
+[2026-12-21 13:09:33] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK011.png
+[2026-12-21 13:09:33] [INFO] [BookService] Cap nhat sach thanh cong: BK011
+[2026-12-21 13:09:53] [INFO] [BookService] Da luu file anh sach vao kho: data/images/covers/BK012.png
+[2026-12-21 13:09:53] [INFO] [BookService] Da luu file anh sach vao kho: data/images/spines/BK012.png
+[2026-12-21 13:09:53] [INFO] [BookService] Cap nhat sach thanh cong: BK012
+[2026-12-21 15:18:05] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: RD001 (READER)
+[2026-12-21 15:18:09] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-12-21 15:19:10] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
+[2026-12-21 15:19:49] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: RD001 (READER)
+[2026-12-21 15:19:56] [INFO] [ReaderService] Xac thuc dang nhap thanh cong: AD001 (ADMIN)
