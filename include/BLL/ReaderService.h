@@ -26,7 +26,7 @@ public:
     // CRUD tai khoan
     void addReader(NguoiDung* user);
     void updateReader(NguoiDung* user);
-    void deleteReader(const string& maND); // Khong cho xoa neu con sach dang muon
+    void deleteReader(const string& maND, const string& currentAdminId = ""); // Chan tu xoa, xoa Thu thu cuoi cung va doc gia con sach dang muon
 
     // Ho so ca nhan & mat khau
     void changePassword(const string& maND, const string& oldPass, const string& newPass);

@@ -85,13 +85,33 @@ void ReaderService::updateReader(NguoiDung* user) {
     }
 }
 
-void ReaderService::deleteReader(const string& maND) {
+void ReaderService::deleteReader(const string& maND, const string& currentAdminId) {
     NguoiDung* user = readerRepo->findById(maND);
     if (user == nullptr) {
         throw EntityNotFoundException("Khong tim thay nguoi dung can xoa: " + maND, "ReaderService");
     }
 
-    // Rang buoc nghiep vu: Khong cho phep xoa doc gia dang co sach muon chua tra
+    // Rang buoc nghiep vu 1: Khong cho phep tu xoa tai khoan dang dang nhap
+    if (!currentAdminId.empty() && toLowerReaderStr(maND) == toLowerReaderStr(currentAdminId)) {
+        throw BusinessRuleException("Khong the tu xoa tai khoan dang dang nhap!", "ReaderService");
+    }
+
+    // Rang buoc nghiep vu 2: Khong cho phep xoa Thu thu cuoi cung cua he thong
+    if (user->layVaiTro() == "ADMIN") {
+        int soThuThu = 0;
+        Node<NguoiDung*>* curr = readerRepo->getUserList().getHead();
+        while (curr != nullptr) {
+            if (curr->data != nullptr && curr->data->layVaiTro() == "ADMIN") {
+                soThuThu++;
+            }
+            curr = curr->next;
+        }
+        if (soThuThu <= 1) {
+            throw BusinessRuleException("Khong the xoa Thu thu cuoi cung cua he thong!", "ReaderService");
+        }
+    }
+
+    // Rang buoc nghiep vu 3: Khong cho phep xoa doc gia dang co sach muon chua tra
     if (transRepo != nullptr && transRepo->hasActiveBorrowing(maND)) {
         throw BusinessRuleException("Khong the xoa doc gia dang co giao dich muon sach chua tra!", "ReaderService");
     }

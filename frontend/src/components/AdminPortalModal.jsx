@@ -148,6 +148,7 @@ export default function AdminPortalModal({
   editBookRequest = null,
   onClearEditBookRequest,
   onClose,
+  currentUser = null,
   config,
   books = [],
   users = [],
@@ -305,6 +306,7 @@ export default function AdminPortalModal({
     SORT_STRATEGIES.find((s) => s.value === Number(sortChoice)) ||
     SORT_STRATEGIES[0];
   const readerList = users.filter((u) => u.vaiTro === 'READER');
+  const adminCount = users.filter((u) => u.vaiTro === 'ADMIN').length;
   const activeTransactions = transactions.filter((t) => t.trangThai === 'DANG_MUON');
 
   const executeUserSearch = async (scope, query, silent = false) => {
@@ -582,6 +584,15 @@ export default function AdminPortalModal({
 
   const handleDeleteUser = async (maND) => {
     if (busy) return;
+    if (currentUser && currentUser.maND === maND) {
+      showToast('Không thể tự xóa tài khoản đang đăng nhập!', 'warning');
+      return;
+    }
+    const targetUser = users.find((u) => u.maND === maND);
+    if (targetUser && targetUser.vaiTro === 'ADMIN' && adminCount <= 1) {
+      showToast('Không thể xóa Thủ thư cuối cùng của hệ thống!', 'warning');
+      return;
+    }
     if (!window.confirm(`Bạn có chắc chắn muốn xóa tài khoản ${maND}?`)) {
       return;
     }
@@ -590,7 +601,10 @@ export default function AdminPortalModal({
       const res = await fetch('/api/reader/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maND }),
+        body: JSON.stringify({
+          maND,
+          currentUserId: currentUser?.maND || '',
+        }),
       });
       const data = await res.json();
       if (!data.ok) {
@@ -1482,6 +1496,17 @@ export default function AdminPortalModal({
                             <button
                               type="button"
                               className="ws-action-btn danger"
+                              disabled={
+                                (currentUser && currentUser.maND === u.maND) ||
+                                (u.vaiTro === 'ADMIN' && adminCount <= 1)
+                              }
+                              title={
+                                currentUser && currentUser.maND === u.maND
+                                  ? 'Không thể tự xóa tài khoản đang đăng nhập'
+                                  : u.vaiTro === 'ADMIN' && adminCount <= 1
+                                  ? 'Không thể xóa Thủ thư cuối cùng của hệ thống'
+                                  : 'Xóa tài khoản'
+                              }
                               onClick={() => handleDeleteUser(u.maND)}
                             >
                               Xóa

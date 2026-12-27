@@ -392,7 +392,11 @@ int handleApiCommand(int argc, char* argv[],
                 return 1;
             }
             string maND = argv[3];
-            readerService.deleteReader(maND);
+            string currentAdminId = "";
+            if (argc >= 5) {
+                currentAdminId = argv[4];
+            }
+            readerService.deleteReader(maND, currentAdminId);
             cout << "OK|USER_DELETED|" << maND << "\n";
             return 0;
         }

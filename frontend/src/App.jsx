@@ -118,6 +118,23 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [sortChoice, searchQuery, searchScope, fetchCppState]);
 
+  // Tu dong dang xuat neu tai khoan dang dang nhap khong con ton tai trong data.users
+  useEffect(() => {
+    if (isLoading || !currentUser || appState.users.length === 0) return;
+    const stillExists = appState.users.some((u) => u.maND === currentUser.maND);
+    if (!stillExists) {
+      const removedId = currentUser.maND;
+      setCurrentUser(null);
+      setReaderPortalOpen(false);
+      setAdminPortalOpen(false);
+      localStorage.removeItem('aurelia-user');
+      showToast(
+        `Tài khoản ${removedId} không còn tồn tại trong hệ thống. Đã tự động đăng xuất!`,
+        'warning'
+      );
+    }
+  }, [appState.users, currentUser, isLoading, showToast]);
+
   // Nhan phim Escape de dong nhanh hop thoai dang mo o tren cung
   useEffect(() => {
     const handleEsc = (e) => {
@@ -465,6 +482,7 @@ export default function App() {
         editBookRequest={adminEditBook}
         onClearEditBookRequest={() => setAdminEditBook(null)}
         onClose={() => setAdminPortalOpen(false)}
+        currentUser={currentUser}
         config={appState.config}
         books={appState.books}
         users={appState.users}

@@ -512,8 +512,12 @@ function aureliaCppBridgePlugin() {
 
           // 12. POST /api/reader/delete (ReaderService::deleteReader - SCR-A2)
           if (req.method === 'POST' && pathname === '/api/reader/delete') {
-            const { maND } = await readJsonBody(req);
-            const raw = await runCppBll(['delete-reader', maND || '']);
+            const { maND, currentUserId } = await readJsonBody(req);
+            const args = ['delete-reader', maND || ''];
+            if (currentUserId && String(currentUserId).trim() !== '') {
+              args.push(String(currentUserId).trim());
+            }
+            const raw = await runCppBll(args);
             if (raw.startsWith('OK|USER_DELETED|')) {
               res.statusCode = 200;
               res.end(JSON.stringify({ ok: true, message: `Đã xóa tài khoản ${maND}!` }));
